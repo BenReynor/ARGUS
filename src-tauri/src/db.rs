@@ -802,6 +802,16 @@ pub struct GuildSettings {
     /// Pedir confirmación antes de ejecutar una orden.
     #[serde(default = "ordenes_confirmar_defecto")]
     pub chat_ordenes_confirmar: bool,
+    /// Modo personaje: el agente interpreta al personaje dentro de la escena
+    /// (los mensajes son lo que dicen otros personajes, no peticiones para
+    /// un asistente): puede negarse, dar órdenes en el rol o callarse.
+    #[serde(default = "verdadero")]
+    pub chat_personaje: bool,
+    /// Una sola conversación continua del agente por bot y servidor, que
+    /// recuerda los turnos anteriores; la personalidad va en cada turno, así
+    /// sigue mandando aunque el agente comprima su contexto.
+    #[serde(default = "verdadero")]
+    pub chat_sesion_continua: bool,
     /// Máximo de acciones por orden de Discord (1–500).
     #[serde(default = "ordenes_max_acciones_defecto")]
     pub ordenes_max_acciones: u32,
@@ -905,6 +915,9 @@ fn chat_espera_defecto() -> u32 {
 fn chat_contexto_defecto() -> u32 {
     10
 }
+fn verdadero() -> bool {
+    true
+}
 fn chat_contexto_max_defecto() -> u32 {
     CHAT_CONTEXTO_CHARS_DEFECTO
 }
@@ -935,6 +948,8 @@ impl Default for GuildSettings {
             chat_ordenes: false,
             chat_ordenes_usuarios: Vec::new(),
             chat_ordenes_confirmar: ordenes_confirmar_defecto(),
+            chat_personaje: true,
+            chat_sesion_continua: true,
             ordenes_max_acciones: ordenes_max_acciones_defecto(),
             ordenes_permitidas: PermisosOrdenes::default(),
             ordenes_agente: ordenes_agente_defecto(),
@@ -1147,6 +1162,54 @@ pub async fn borrar_nota_memoria(
         .bind(bot)
         .bind(guild)
         .bind(user)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// Conversación continua del chat: (agente, id de sesión) guardada para el bot
+/// y el servidor, o `None`.
+pub async fn leer_sesion_chat(
+    pool: &SqlitePool,
+    bot: &str,
+    guild: &str,
+) -> Result<Option<(String, String)>> {
+    Ok(sqlx::query_as::<_, (String, String)>(
+        "SELECT agente, session_id FROM chat_sesiones WHERE bot_id = ? AND guild_id = ?",
+    )
+    .bind(bot)
+    .bind(guild)
+    .fetch_optional(pool)
+    .await?)
+}
+
+pub async fn guardar_sesion_chat(
+    pool: &SqlitePool,
+    bot: &str,
+    guild: &str,
+    agente: &str,
+    sesion: &str,
+) -> Result<()> {
+    sqlx::query(
+        "INSERT INTO chat_sesiones (bot_id, guild_id, agente, session_id, updated_at) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(bot_id, guild_id) DO UPDATE SET agente = excluded.agente,
+         session_id = excluded.session_id, updated_at = excluded.updated_at",
+    )
+    .bind(bot)
+    .bind(guild)
+    .bind(agente)
+    .bind(sesion)
+    .bind(chrono::Utc::now().to_rfc3339())
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Olvida la conversación continua: el siguiente mensaje empieza una nueva.
+pub async fn borrar_sesion_chat(pool: &SqlitePool, bot: &str, guild: &str) -> Result<()> {
+    sqlx::query("DELETE FROM chat_sesiones WHERE bot_id = ? AND guild_id = ?")
+        .bind(bot)
+        .bind(guild)
         .execute(pool)
         .await?;
     Ok(())

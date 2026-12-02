@@ -22,6 +22,14 @@ pub fn intents() -> Intents {
     Intents::GUILDS | Intents::GUILD_MEMBERS | Intents::GUILD_MESSAGES
 }
 
+/// Nombres de los roles `ids` del autor, del más alto al más bajo (como mucho 4).
+pub fn rangos_de(roles: &[crate::state::Role], ids: &[String]) -> Vec<String> {
+    let mut suyos: Vec<&crate::state::Role> =
+        roles.iter().filter(|r| ids.contains(&r.id)).collect();
+    suyos.sort_by_key(|r| std::cmp::Reverse(r.position));
+    suyos.into_iter().take(4).map(|r| r.name.clone()).collect()
+}
+
 /// Convierte un mensaje de servidor en la entrada del conversador. `None` si no
 /// es de un servidor. Los nombres salen de los mapas (o un valor genérico).
 pub fn entrada_de(
@@ -29,9 +37,17 @@ pub fn entrada_de(
     mapas: &Mutex<HashMap<String, ServerMap>>,
 ) -> Option<Entrada> {
     let guild = m.guild_id?;
-    let (servidor, canal) = {
+    let roles_autor: Vec<String> = m
+        .member
+        .as_ref()
+        .map(|mb| mb.roles.iter().map(|r| r.to_string()).collect())
+        .unwrap_or_default();
+    let (servidor, canal, autor_rangos) = {
         let mapas = mapas.lock().unwrap();
         let mapa = mapas.get(&guild.to_string());
+        let rangos = mapa
+            .map(|x| rangos_de(&x.roles, &roles_autor))
+            .unwrap_or_default();
         (
             mapa.map(|x| x.guild.name.clone())
                 .unwrap_or_else(|| guild.to_string()),
@@ -42,6 +58,7 @@ pub fn entrada_de(
                     .map(|c| c.name.clone())
             })
             .unwrap_or_else(|| m.channel_id.to_string()),
+            rangos,
         )
     };
     Some(Entrada {
@@ -75,6 +92,7 @@ pub fn entrada_de(
             .global_name
             .clone()
             .unwrap_or_else(|| m.author.name.clone()),
+        autor_rangos,
         servidor,
         canal,
     })
@@ -496,5 +514,32 @@ mod tests {
     fn evento_sin_mapas_no_cambia_nada() {
         let mapas = Mutex::new(HashMap::new());
         assert!(aplicar_a_mapas(&mapas, &Event::GatewayHeartbeatAck).is_empty());
+    }
+
+    #[test]
+    fn rangos_del_autor_del_mas_alto_al_mas_bajo() {
+        let rol = |id: &str, nombre: &str, pos: i32| crate::state::Role {
+            id: id.into(),
+            name: nombre.into(),
+            color: 0,
+            position: pos,
+            permissions: String::new(),
+            permissions_bitfield: None,
+            member_count: 0,
+            mentionable: false,
+            hoist: false,
+        };
+        let roles = vec![
+            rol("1", "Soldado", 3),
+            rol("2", "Kaiser", 40),
+            rol("3", "Ciudadano", 1),
+            rol("4", "Otro", 9),
+        ];
+        let ids = vec!["1".to_string(), "2".to_string(), "3".to_string()];
+        assert_eq!(
+            rangos_de(&roles, &ids),
+            vec!["Kaiser", "Soldado", "Ciudadano"]
+        );
+        assert!(rangos_de(&roles, &[]).is_empty());
     }
 }

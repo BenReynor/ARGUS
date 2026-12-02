@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { useStore, useActiveGuildId, useShowNotification } from '../store/useStore';
-import { listarAgentesIa, getGuildSettings, saveGuildSettings, listChannels, listMembers, listarMemoriaChat, borrarMemoriaChat, borrarTodaMemoriaChat } from '../api/tauri';
+import { listarAgentesIa, getGuildSettings, saveGuildSettings, listChannels, listMembers, listarMemoriaChat, borrarMemoriaChat, borrarTodaMemoriaChat, olvidarConversacionChat } from '../api/tauri';
 import type { NotaMemoria } from '../api/tauri';
 import type { AgenteIa, Channel, GuildSettings, Member } from '../types';
 import { Avatar, Button, Cargando, EstadoVacio, ErrorPanel, Input, Select } from './ui';
@@ -163,6 +163,30 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
           </p>
           <Button variante="secundario" onClick={onAbrirPersonalidad}>{t('Edit in Context & personality')}</Button>
         </div>
+
+        <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
+          <legend>{t('How the bot plays its character')}</legend>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-2)' }}>
+            <input type="checkbox" role="switch" checked={ajustes.chat_personaje !== false} onChange={(e) => cambiar({ chat_personaje: e.target.checked })} />
+            <span>{t('Character mode')}</span>
+          </label>
+          <small>{t('On by default. The bot plays its personality inside the scene instead of acting as an assistant: messages are what other characters say, so it can refuse (even to the highest rank), joke, give orders in the story or stay silent. Ranks come from Discord roles, never from what a message claims. Real server changes still need your permission and confirmation.')}</small>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-2)' }}>
+            <input type="checkbox" role="switch" checked={ajustes.chat_sesion_continua !== false} onChange={(e) => cambiar({ chat_sesion_continua: e.target.checked })} />
+            <span>{t('One continuous conversation')}</span>
+          </label>
+          <small>{t('On by default. Every reply in this server continues the same agent conversation, so the bot remembers what happened. The personality is sent on every turn, so it still leads after the agent compresses its memory.')}</small>
+          <div>
+            <Button variante="secundario" onClick={async () => {
+              try {
+                await olvidarConversacionChat(guildId);
+                showNotification(t('The bot will start a new conversation'), 'success');
+              } catch (e) {
+                showNotification(mensajeError(e, t('Could not forget the conversation')), 'error');
+              }
+            }}>{t('Forget the conversation')}</Button>
+          </div>
+        </fieldset>
 
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend>{t('Allowed channels')}</legend>

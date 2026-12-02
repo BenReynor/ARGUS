@@ -292,11 +292,15 @@ pub const OPENCODE_AGENTE_ASISTENTE: &str = "argus-asistente";
 pub(crate) fn preparar_directorio(orden: &OrdenAgente) -> Result<(), String> {
     std::fs::create_dir_all(&orden.directorio)
         .map_err(|e| format!("Could not prepare the AI agent folder: {e}"))?;
+    // Un nombre temporal por llamada: dos agentes a la vez en el mismo proceso
+    // (dos canales respondiendo) no deben pisarse el temporal.
+    static SECUENCIA: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     for (nombre, contenido) in &orden.archivos {
         let destino = orden.directorio.join(nombre);
+        let n = SECUENCIA.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let temporal = orden
             .directorio
-            .join(format!(".{nombre}.{}.tmp", std::process::id()));
+            .join(format!(".{nombre}.{}.{n}.tmp", std::process::id()));
         std::fs::write(&temporal, contenido)
             .and_then(|_| std::fs::rename(&temporal, &destino))
             .map_err(|e| format!("Could not prepare the AI agent folder: {e}"))?;
@@ -2000,6 +2004,24 @@ pub async fn borrar_memoria_chat(
     let r = async {
         let (bot, pool) = bot_y_pool(&app, &state).await?;
         crate::db::borrar_nota_memoria(&pool, &bot, &guild_id, &user_id)
+            .await
+            .map_err(|e| e.to_string())
+    }
+    .await;
+    localizar_error(&state, r)
+}
+
+/// Olvida la conversación continua del bot en el servidor (la siguiente
+/// respuesta empieza una nueva, con la personalidad actual).
+#[tauri::command]
+pub async fn olvidar_conversacion_chat(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    guild_id: String,
+) -> Result<(), String> {
+    let r = async {
+        let (bot, pool) = bot_y_pool(&app, &state).await?;
+        crate::db::borrar_sesion_chat(&pool, &bot, &guild_id)
             .await
             .map_err(|e| e.to_string())
     }

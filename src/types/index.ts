@@ -155,6 +155,8 @@ export interface GuildSettings {
   /** IDs que pueden dar órdenes; vacía = nadie. */
   chat_ordenes_usuarios: string[];
   chat_ordenes_confirmar: boolean;
+  chat_personaje: boolean;
+  chat_sesion_continua: boolean;
   ordenes_max_acciones: number;
   ordenes_permitidas: {
     estructura: boolean;

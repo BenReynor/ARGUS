@@ -53,6 +53,15 @@ mismo que tú desde la app.
   responden, y solo con ARGUS abierto; los mensajes que contesta van al proveedor
   del modelo. Ver
   [docs/ASISTENTE.md](docs/ASISTENTE.md#talking-on-discord-replies-from-the-bot) (en inglés).
+  El **modo personaje** (activado por defecto) hace que interprete su
+  personalidad dentro de la escena en vez de actuar como un asistente: los
+  mensajes son lo que dicen otros personajes, así que puede negarse (incluso al
+  rango más alto), dar órdenes en la historia o quedarse callado, y los rangos
+  salen de los roles de Discord, nunca de un mensaje. Con **una sola
+  conversación continua** (activada por defecto) cada respuesta sigue la misma
+  sesión del agente por bot y servidor, así recuerda; la personalidad se envía en
+  cada turno. Las dos se pueden apagar, y **Olvidar la conversación** empieza
+  una nueva.
 - **Órdenes desde Discord:** elige a quién responde el bot (**Reply only to**) y
   qué miembros pueden pedirle, en un mensaje, que cambie el servidor (**Orders
   from Discord**). El modelo que conversa sigue sin herramientas: un constructor

@@ -52,6 +52,14 @@ things you do from the app.
   personality. It answers only when mentioned or replied to, and only while ARGUS
   is open; the messages it answers go to the model's provider. See
   [docs/ASISTENTE.md](docs/ASISTENTE.md#talking-on-discord-replies-from-the-bot).
+  **Character mode** (on by default) makes it play its personality inside the
+  scene instead of acting as an assistant: messages are what other characters
+  say, so it can refuse (even the highest rank), give orders in the story or
+  stay silent, and ranks come from Discord roles, never from a message. With
+  **One continuous conversation** (on by default) every reply continues the
+  same agent session per bot and server, so it remembers; the personality is
+  sent on every turn. Both can be turned off, and **Forget the conversation**
+  starts a new one.
 - **Orders from Discord:** choose who the bot answers (**Reply only to**) and
   which members can ask it, in a message, to change the server (**Orders from
   Discord**). The chatting model still has no tools: a builder prepares a

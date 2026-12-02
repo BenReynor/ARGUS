@@ -304,6 +304,7 @@ fn ejecutar(sin_ventana: bool) {
             asistente::listar_memoria_chat,
             asistente::borrar_memoria_chat,
             asistente::borrar_toda_memoria_chat,
+            asistente::olvidar_conversacion_chat,
             asistente::leer_conversacion,
             asistente::guardar_conversacion,
             asistente::nueva_conversacion,

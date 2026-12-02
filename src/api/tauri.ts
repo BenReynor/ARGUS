@@ -176,6 +176,7 @@ export interface NotaMemoria { user_id: string; nota: string; updated_at: string
 export const listarMemoriaChat = (guildId: string) => invoke<NotaMemoria[]>('listar_memoria_chat', { guildId });
 export const borrarMemoriaChat = (guildId: string, userId: string) => invoke<void>('borrar_memoria_chat', { guildId, userId });
 export const borrarTodaMemoriaChat = (guildId: string) => invoke<void>('borrar_toda_memoria_chat', { guildId });
+export const olvidarConversacionChat = (guildId: string) => invoke<void>('olvidar_conversacion_chat', { guildId });
 export const guardarPlanServidor =(guildId: string, contenido: string) =>
   invoke<void>('guardar_plan_servidor', { guildId, contenido });
 export type TipoAsistente = 'construccion' | 'moderacion';
