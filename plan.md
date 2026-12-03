@@ -858,6 +858,46 @@ Origen: el usuario pidió separar «Responder», «Consultar» y «Ejecutar», c
   criterio: depende de «Listas de usuarios y roles en Responder y Ejecutar»; `GuildSettings` gana `chat_consultas` (bool, por defecto false), `chat_consultas_usuarios` y `chat_consultas_roles`; las líneas `CONSULTA[...]` del chat solo se ejecutan si `chat_consultas` está activo y el autor está en la lista de usuarios o tiene un rol de la lista (ambas vacías = cualquiera a quien el bot responde); el filtro de canales visibles se mantiene igual; si Consultar no está permitido para ese autor, el prompt del chat no ofrece consultas y, si el modelo escribe una CONSULTA igualmente, no se lee nada de Discord y se responde que las consultas no están activadas para él (sin pedir capturas); `/ordenar` no cambia; en `RespuestasDiscord.tsx` aparece «Consultar» entre Responder y Ejecutar con su interruptor, usuarios y roles, textos traducidos. Tests: Consultar apagado → ninguna llamada de lectura y respuesta de no activado; activo con rol → consulta hecha; autor sin rol ni usuario de la lista → no consulta. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 
+## FASE 36 — Pulido de la interfaz tras la revisión visual
+
+Origen: revisión de las 60 capturas de `scripts/e2e-capturas.mjs` (2026-12-03). Cada tarea se comprueba con tests de componentes (Vitest/Testing Library o los tests de `tests/*.test.ts`) y con una pasada de capturas sin errores. Lo no especificado NO es motivo de rechazo.
+
+- [ ] El mock de las capturas cubre todos los comandos
+  criterio: `scripts/e2e-mock.mjs` simula `worker_messages_get`, `mcp_worker_deploy_setting`, `command_library_state` y `card_forums_get` con datos de ejemplo coherentes; `node scripts/e2e-capturas.mjs` en `es` termina sin ninguna línea «comando invoke sin simular»; un test comprueba que todo comando que la interfaz invoca (`src/api/tauri.ts`) tiene simulación en el mock. Lo no especificado NO es motivo de rechazo.
+  peso: ligero
+
+- [ ] Botones de roles según los permisos del bot y sin acciones imposibles en @everyone
+  criterio: en Roles, si el bot no tiene «Gestionar roles», «Crear rol» y los botones de editar, borrar, subir, bajar y duplicar se muestran desactivados con un tooltip que dice el permiso que falta; el rol @everyone no muestra borrar, subir ni bajar (Discord no lo permite); tests de componente de ambos casos. Lo no especificado NO es motivo de rechazo.
+  peso: normal
+
+- [ ] Errores de carga como aviso traducido con Reintentar
+  criterio: cuando una carga de datos de una sección falla (p. ej. en Funciones añadidas), se muestra un componente de aviso de error con estilo del tema, texto traducido al idioma de la interfaz (el detalle técnico en un desplegable) y un botón «Reintentar», en vez de una línea de texto plano; se reutiliza en todas las secciones que hoy muestran el error en crudo; test de componente del aviso y del reintento. Lo no especificado NO es motivo de rechazo.
+  peso: normal
+
+- [ ] Notificaciones sin duplicados que no tapan la página
+  criterio: dos notificaciones con el mismo texto y tipo seguidas se agrupan en una con contador («×4»); las notificaciones de error de una sección se descartan al cambiar de sección; como mucho 3 visibles a la vez; tests de la cola de notificaciones. Lo no especificado NO es motivo de rechazo.
+  peso: normal
+
+- [ ] Auditoría de permisos a lo ancho
+  criterio: en Auditoría de permisos las tarjetas de hallazgos se reparten en una rejilla adaptable (varias por fila en pantallas anchas, una en estrechas) en vez de una sola columna estrecha; no cambia la lógica de la auditoría; test o captura que compruebe que con 3 hallazgos y 1440 px de ancho hay más de una tarjeta por fila. Lo no especificado NO es motivo de rechazo.
+  peso: ligero
+
+- [ ] Panel sin duplicados y permisos legibles
+  criterio: en el Panel el estado del Gateway aparece una sola vez (se quita la píldora junto a «Resincronizar» o la de la barra superior, la que sobre); los permisos que faltan usan un icono de aviso con texto (no un recuadro que parece una casilla marcada) y los concedidos un icono de correcto; textos traducidos; test de componente. Lo no especificado NO es motivo de rechazo.
+  peso: ligero
+
+- [ ] Avisos informativos con tono neutro
+  criterio: los avisos que solo informan (p. ej. «El bot solo responde mientras ARGUS está abierto…» en Respuestas en Discord) usan el estilo informativo del tema, no el de error; el estilo de error queda solo para errores; se revisa que no haya otros avisos informativos con estilo de error en la app. Lo no especificado NO es motivo de rechazo.
+  peso: ligero
+
+- [ ] Funciones añadidas: pestañas arriba y estado del Worker en una fila
+  criterio: en Funciones añadidas las pestañas (Roles con botones, Comandos personalizados, Tickets, Ubicaciones) quedan visibles arriba de la sección; el estado del Worker (conector, desplegado, URL de interacciones, última comprobación) se muestra como una fila de estados con su etiqueta, no como lista con viñetas; las acciones Desplegar/Republicar/Desactivar siguen igual; test de componente. Lo no especificado NO es motivo de rechazo.
+  peso: normal
+
+- [ ] Roles: columna con los permisos clave
+  criterio: en la tabla de Roles la columna «Tipo» se sustituye por los permisos clave del rol (por ejemplo Administrador, Gestionar canales, Moderar, Gestionar roles; como mucho 3 y «+N»), con el detalle completo en el tooltip; sin permisos clave dice «Sin permisos especiales»; test de componente. Lo no especificado NO es motivo de rechazo.
+  peso: ligero
+
 ## Ideas fuera de esta etapa
 
 - Donaciones: se conserva la idea anterior de apoyar el proyecto sin bloquear funciones. Requiere que el autor configure antes su cuenta; no es un requisito para construir servidores ni para usar conectores.

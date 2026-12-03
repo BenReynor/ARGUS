@@ -47,7 +47,7 @@ let pantallaActual = 'arranque';
 rmSync(carpeta, { recursive: true, force: true });
 mkdirSync(carpeta, { recursive: true });
 
-const vite = await createServer({ server: { port: puerto, strictPort: true, host: '127.0.0.1', hmr: false, watch: { ignored: ['**/src-tauri/**', '**/node_modules/**', '**/.git/**', '**/.dedalo/**', '**/docs/**', '**/dist/**'] } }, logLevel: 'error' });
+const vite = await createServer({ server: { port: puerto, strictPort: true, host: '127.0.0.1', hmr: false, watch: { ignored: ['**/src-tauri/**', '**/.argus-cargo*/**', '**/node_modules/**', '**/.git/**', '**/.dedalo/**', '**/docs/**', '**/dist/**'] } }, logLevel: 'error' });
 await vite.listen();
 const navegador = await chromium.launch({ executablePath: buscarChromium(), args: ['--no-sandbox'] });
 
