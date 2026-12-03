@@ -850,7 +850,7 @@ Origen: feedback del usuario (el bot pidió una captura para listar categorías 
 
 Origen: el usuario pidió separar «Responder», «Consultar» y «Ejecutar», cada uno con su lista de usuarios y de roles, para que dar datos del servidor sea una decisión del dueño. Lo no especificado NO es motivo de rechazo.
 
-- [ ] Listas de usuarios y roles en Responder y Ejecutar
+- [x] Listas de usuarios y roles en Responder y Ejecutar
   criterio: `GuildSettings` gana `chat_roles` y `chat_ordenes_roles` (IDs de rol, `serde(default)` vacío, compatibles con ajustes guardados antes); Responder: si `chat_usuarios` y `chat_roles` están vacías responde a todos (como hoy), si no, solo a quien esté en `chat_usuarios` o tenga alguno de `chat_roles`; Ejecutar (`ordenes_activas` y `/ordenar`): interruptor activo y autor en `chat_ordenes_usuarios` o con alguno de `chat_ordenes_roles`; ambas vacías = nadie; los roles del autor salen del miembro del mensaje o de la interacción; en `RespuestasDiscord.tsx` cada modo muestra su lista de usuarios y un selector de roles del servidor, con textos en el catálogo de traducciones; tests de Rust de cada combinación (vacías, solo usuario, solo rol, ninguno) y de que unos ajustes antiguos sin esos campos se leen bien. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 
