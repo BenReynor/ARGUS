@@ -886,7 +886,7 @@ Origen: revisión de las 60 capturas de `scripts/e2e-capturas.mjs` (2026-12-03).
   criterio: en el Panel el estado del Gateway aparece una sola vez (se quita la píldora junto a «Resincronizar» o la de la barra superior, la que sobre); los permisos que faltan usan un icono de aviso con texto (no un recuadro que parece una casilla marcada) y los concedidos un icono de correcto; textos traducidos; test de componente. Lo no especificado NO es motivo de rechazo.
   peso: ligero
 
-- [ ] Avisos informativos con tono neutro
+- [x] Avisos informativos con tono neutro
   criterio: los avisos que solo informan (p. ej. «El bot solo responde mientras ARGUS está abierto…» en Respuestas en Discord) usan el estilo informativo del tema, no el de error; el estilo de error queda solo para errores; se revisa que no haya otros avisos informativos con estilo de error en la app. Lo no especificado NO es motivo de rechazo.
   peso: ligero
 
