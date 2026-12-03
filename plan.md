@@ -862,7 +862,7 @@ Origen: el usuario pidió separar «Responder», «Consultar» y «Ejecutar», c
 
 Origen: revisión de las 60 capturas de `scripts/e2e-capturas.mjs` (2026-12-03). Cada tarea se comprueba con tests de componentes (Vitest/Testing Library o los tests de `tests/*.test.ts`) y con una pasada de capturas sin errores. Lo no especificado NO es motivo de rechazo.
 
-- [ ] El mock de las capturas cubre todos los comandos
+- [x] El mock de las capturas cubre todos los comandos
   criterio: `scripts/e2e-mock.mjs` simula `worker_messages_get`, `mcp_worker_deploy_setting`, `command_library_state` y `card_forums_get` con datos de ejemplo coherentes; `node scripts/e2e-capturas.mjs` en `es` termina sin ninguna línea «comando invoke sin simular»; un test comprueba que todo comando que la interfaz invoca (`src/api/tauri.ts`) tiene simulación en el mock. Lo no especificado NO es motivo de rechazo.
   peso: ligero
 
