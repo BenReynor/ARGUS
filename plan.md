@@ -830,7 +830,7 @@ con t() en EN y ES y sin datos reales en los tests.
 
 Origen: feedback del usuario (el bot pidió una captura para listar categorías y dijo que solo podía dar el texto de un aviso). El modelo del chat sigue SIN herramientas: pide la consulta con una marca y ARGUS la ejecuta y aplica los permisos. Lo no especificado NO es motivo de rechazo.
 
-- [ ] Consultas de solo lectura desde el chat
+- [x] Consultas de solo lectura desde el chat
   criterio: el modelo del chat puede escribir una línea `CONSULTA[canales]` (categorías y canales con su categoría) o `CONSULTA[roles]`; esa línea nunca se publica; ARGUS hace la lectura con el cliente de Discord, sin confirmación, y vuelve a llamar al modelo una sola vez con el resultado para que conteste; como mucho una consulta por mensaje; el prompt del chat explica que debe consultar en vez de pedir capturas, también ante preguntas indirectas sobre la organización del servidor; si la lectura falla, la respuesta dice el motivo en el idioma del servidor. Tests con un cliente falso: «¿qué categorías hay?» produce una respuesta con las categorías actuales y sin pedir captura; la línea CONSULTA no aparece en lo publicado; un fallo de Discord produce un mensaje con el motivo. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 
