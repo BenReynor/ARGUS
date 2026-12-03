@@ -4,7 +4,7 @@ import { t } from '../i18n';
 import { controlesServicio, estadoInicial, resumenServicio } from '../servicio';
 import type { EstadoServicio } from '../servicio';
 import type { DiagnosticCheck } from '../diagnostics';
-import { Button } from './ui';
+import { Button, ErrorPanel } from './ui';
 
 const mensajeError = (e: unknown) => (typeof e === 'string' ? e : e instanceof Error ? e.message : t('Unknown error'));
 
@@ -19,12 +19,13 @@ function etiqueta(name: string) {
 export function ServiceControls() {
   const [estado, setEstado] = useState<EstadoServicio>(estadoInicial);
   const [error, setError] = useState<string | null>(null);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [checks, setChecks] = useState<DiagnosticCheck[]>([]);
 
   const refrescar = useCallback(async () => {
-    try { setEstado(await invoke<EstadoServicio>('servicio_estado')); setError(null); }
-    catch (e) { setError(mensajeError(e)); }
+    try { setEstado(await invoke<EstadoServicio>('servicio_estado')); setErrorCarga(null); }
+    catch (e) { setErrorCarga(mensajeError(e)); }
   }, []);
   useEffect(() => { void refrescar(); }, [refrescar]);
 
@@ -65,6 +66,7 @@ export function ServiceControls() {
     </label>
     <p role="status"><strong>{t('Service status')}:</strong> {estados[resumen]}</p>
     {estado.last_error && <p role="alert"><strong>{t('Last error')}:</strong> {estado.last_error}</p>}
+    {errorCarga !== null && <ErrorPanel titulo={t('Could not read the service status')} mensaje={errorCarga} reintentando={busy} onReintentar={() => void refrescar()} />}
     {error && <p role="alert">{error}</p>}
     <Button disabled={busy || !canStart} onClick={() => void accion(() => invoke('servicio_iniciar'))}>{t('Start service')}</Button>{' '}
     <Button disabled={busy || !canStop} onClick={() => void accion(() => invoke('servicio_detener'))}>{t('Stop service')}</Button>{' '}

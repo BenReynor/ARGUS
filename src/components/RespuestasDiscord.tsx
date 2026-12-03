@@ -29,6 +29,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
   const [guardando, setGuardando] = useState(false);
   const [contador, setContador] = useState(0);
   const [sucio, setSucio] = useState(false);
+  const [recarga, setRecarga] = useState(0);
 
   useEffect(() => {
     if (!guildId) return;
@@ -54,7 +55,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
       }
     })();
     return () => { vigente = false; };
-  }, [guildId, botId]);
+  }, [guildId, botId, recarga]);
 
   useEffect(() => {
     if (!guildId) return;
@@ -72,7 +73,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
   if (!guildId) {
     return <EstadoVacio titulo={t('No server selected')} descripcion={t('Pick a server in the left column to set up its Discord replies.')} />;
   }
-  if (error) return <ErrorPanel mensaje={error} />;
+  if (error) return <ErrorPanel titulo={t('Could not load the Discord reply settings')} mensaje={error} onReintentar={() => setRecarga((n) => n + 1)} />;
   if (!ajustes || !agentes) return <Cargando lineas={4} />;
   if (agentes.length === 0) {
     return <EstadoVacio titulo={t('No AI agent installed')} descripcion={t('The assistant needs the claude, codex or opencode command line. Install one of them, sign in with it, and press Check again.')} />;

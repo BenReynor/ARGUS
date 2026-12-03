@@ -6,7 +6,7 @@ import { emptyFilters, filterOperations, operationProgress, readFilters, saveFil
 import type { ActivityFilters, Operation } from '../activity';
 import { useStore } from '../store/useStore';
 import { t } from '../i18n';
-import { Badge, Button, EstadoVacio, Select } from './ui';
+import { Badge, Button, ErrorPanel, EstadoVacio, Select } from './ui';
 import './Vistas.css';
 
 function Status({ status }: { status: string }) {
@@ -33,7 +33,7 @@ export function ActivityView() {
   const [operations, setOperations] = useState<Operation[]>([]);
   const [filters, setFilters] = useState<ActivityFilters>(emptyFilters);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const selectedId = useStore(s => s.activityOperationId);
   const selectOperation = useStore(s => s.openActivityOperation);
   const [reload, setReload] = useState(0);
@@ -42,15 +42,15 @@ export function ActivityView() {
     setOperations([]);
     if (!bot) return;
     let active = true;
-    setLoading(true); setError(false);
-    listOperations().then(data => { if (active) setOperations(data); }).catch(() => { if (active) setError(true); }).finally(() => { if (active) setLoading(false); });
+    setLoading(true); setError(null);
+    listOperations().then(data => { if (active) setOperations(data); }).catch(e => { if (active) setError(String(e)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [bot, reload]);
   useEffect(() => {
     if (!bot) return;
     let active = true;
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') listOperations().then(data => { if (active) setOperations(data); }).catch(() => {});
+      if (document.visibilityState === 'visible') listOperations().then(data => { if (active) { setOperations(data); setError(null); } }).catch(() => {});
     }, 3000);
     return () => { active = false; clearInterval(timer); };
   }, [bot]);
@@ -72,7 +72,7 @@ export function ActivityView() {
         <label>{t('Status')} <Select value={filters.status} onChange={e => update('status', e.target.value)}><option value="">{t('All statuses')}</option>{statuses.map(status => <option key={status} value={status}>{statusLabel(status)}</option>)}</Select></label>
         <Button className="actividad__refrescar" onClick={() => setReload(n => n + 1)}>{t('Refresh')}</Button>
       </div>
-      {loading ? <p>{t('Loading activity…')}</p> : error ? <p role="alert">{t('Could not load activity.')}</p> : visibles.length === 0 ? <EstadoVacio icono={<Inbox size={32} aria-hidden="true" />} titulo={t('No activity matches these filters.')} /> : <ul className="actividad__tarjetas">{visibles.map(op => <li key={op.id} className={`actividad__tarjeta${selectedId === op.id ? ' actividad__tarjeta--sel' : ''}`}>
+      {loading ? <p>{t('Loading activity…')}</p> : error !== null ? <ErrorPanel titulo={t('Could not load activity.')} mensaje={error} onReintentar={() => setReload(n => n + 1)} /> : visibles.length === 0 ? <EstadoVacio icono={<Inbox size={32} aria-hidden="true" />} titulo={t('No activity matches these filters.')} /> : <ul className="actividad__tarjetas">{visibles.map(op => <li key={op.id} className={`actividad__tarjeta${selectedId === op.id ? ' actividad__tarjeta--sel' : ''}`}>
         <Status status={op.status} />
         <span className="actividad__servidor">{guilds.find(g => g.id === op.guild_id)?.name ?? op.guild_id}</span>
         <time className="actividad__fecha" dateTime={op.started_at}>{new Date(op.started_at).toLocaleString()}</time>

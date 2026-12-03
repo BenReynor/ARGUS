@@ -128,6 +128,7 @@ const ChatAsistente: React.FC<{ tipo: TipoAsistente }> = ({ tipo }) => {
 
   const [cargandoServidor, setCargandoServidor] = useState(false);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
+  const [recargaServidor, setRecargaServidor] = useState(0);
   const [plan, setPlan] = useState('');
   const [estadoGuardado, setEstadoGuardado] = useState<'idle' | 'pendiente' | 'guardando' | 'guardado' | 'error'>('idle');
 
@@ -224,7 +225,7 @@ const ChatAsistente: React.FC<{ tipo: TipoAsistente }> = ({ tipo }) => {
       }
     })();
     return () => { vigente = false; };
-  }, [guildId, moderacion, tipo]);
+  }, [guildId, moderacion, tipo, recargaServidor]);
 
   const volcarPlan = useCallback(async (id: string, contenido: string) => {
     setEstadoGuardado('guardando');
@@ -579,7 +580,7 @@ const ChatAsistente: React.FC<{ tipo: TipoAsistente }> = ({ tipo }) => {
       </EstadoVacio>
     );
   }
-  if (errorServidor) return <ErrorPanel mensaje={errorServidor} />;
+  if (errorServidor) return <ErrorPanel titulo={moderacion ? t('Could not load the conversation') : t('Could not load the plan and the conversation')} mensaje={errorServidor} onReintentar={() => setRecargaServidor((n) => n + 1)} />;
   if (cargandoServidor) return <Cargando lineas={4} />;
 
   const hayMensajes = mensajes.length > 0;
