@@ -870,7 +870,7 @@ Origen: revisión de las 60 capturas de `scripts/e2e-capturas.mjs` (2026-12-03).
   criterio: en Roles, si el bot no tiene «Gestionar roles», «Crear rol» y los botones de editar, borrar, subir, bajar y duplicar se muestran desactivados con un tooltip que dice el permiso que falta; el rol @everyone no muestra borrar, subir ni bajar (Discord no lo permite); tests de componente de ambos casos. Lo no especificado NO es motivo de rechazo.
   peso: normal
 
-- [ ] Errores de carga como aviso traducido con Reintentar
+- [x] Errores de carga como aviso traducido con Reintentar
   criterio: cuando una carga de datos de una sección falla (p. ej. en Funciones añadidas), se muestra un componente de aviso de error con estilo del tema, texto traducido al idioma de la interfaz (el detalle técnico en un desplegable) y un botón «Reintentar», en vez de una línea de texto plano; se reutiliza en todas las secciones que hoy muestran el error en crudo; test de componente del aviso y del reintento. Lo no especificado NO es motivo de rechazo.
   peso: normal
 
