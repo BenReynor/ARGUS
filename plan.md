@@ -882,7 +882,7 @@ Origen: revisión de las 60 capturas de `scripts/e2e-capturas.mjs` (2026-12-03).
   criterio: en Auditoría de permisos las tarjetas de hallazgos se reparten en una rejilla adaptable (varias por fila en pantallas anchas, una en estrechas) en vez de una sola columna estrecha; no cambia la lógica de la auditoría; test o captura que compruebe que con 3 hallazgos y 1440 px de ancho hay más de una tarjeta por fila. Lo no especificado NO es motivo de rechazo.
   peso: ligero
 
-- [ ] Panel sin duplicados y permisos legibles
+- [x] Panel sin duplicados y permisos legibles
   criterio: en el Panel el estado del Gateway aparece una sola vez (se quita la píldora junto a «Resincronizar» o la de la barra superior, la que sobre); los permisos que faltan usan un icono de aviso con texto (no un recuadro que parece una casilla marcada) y los concedidos un icono de correcto; textos traducidos; test de componente. Lo no especificado NO es motivo de rechazo.
   peso: ligero
 
