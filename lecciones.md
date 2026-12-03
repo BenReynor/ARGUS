@@ -163,3 +163,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El agente no cumplió el criterio tras 2 intentos.
 - Causa: gate_fail en la iteración 3: [GATE] ✗ juez: criterio NO cumplido (/ordenar permite editar el servidor sin comprobar que el autor tenga el permiso Gestionar servidor.) [GATE] ⏱ 01_fmt_rust.py: 1.0 s [GATE] ⏱ 01_package_node.py: 0.0 s [GATE] ⏱ 02_check_rust.py: 2.1 s [GATE] ⏱ 02_lint_node.py: 0.0 s [GATE] ⏱ 03_test_node.py: 2.9 s [GATE] ⏱ 03_test_rust.py: 17.6 s [GATE] ⏱ 04_tsc_node.py: 4.2 s [GATE] ⏱ 90_i18n.py: 0.2 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.sh: 37.6 s [GATE] ⏱ 99_custom.sh: 8.9 s
 - Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
+
+## 2026-12-03 03:57 — Tarea bloqueada: Comando /ordenar para el modo ejecutar
+- Síntoma: El agente no cumplió el criterio tras 2 intentos.
+- Causa: gate_fail en la iteración 1: [GATE] ✗ juez: criterio NO cumplido (Al confirmar borrar_webhook, solo se comprueba el permiso global del autor y se ignoran los permisos del canal.) [GATE] ⏱ 01_fmt_rust.py: 0.9 s [GATE] ⏱ 01_package_node.py: 0.0 s [GATE] ⏱ 02_check_rust.py: 1.0 s [GATE] ⏱ 02_lint_node.py: 0.0 s [GATE] ⏱ 03_test_node.py: 2.9 s [GATE] ⏱ 03_test_rust.py: 16.6 s [GATE] ⏱ 04_tsc_node.py: 4.0 s [GATE] ⏱ 90_i18n.py: 0.2 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.sh: 70.9 s [GATE] ⏱ 99_custom.sh: 9.2 s
+- Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
