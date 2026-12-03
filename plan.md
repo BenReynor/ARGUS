@@ -878,7 +878,7 @@ Origen: revisión de las 60 capturas de `scripts/e2e-capturas.mjs` (2026-12-03).
   criterio: dos notificaciones con el mismo texto y tipo seguidas se agrupan en una con contador («×4»); las notificaciones de error de una sección se descartan al cambiar de sección; como mucho 3 visibles a la vez; tests de la cola de notificaciones. Lo no especificado NO es motivo de rechazo.
   peso: normal
 
-- [ ] Auditoría de permisos a lo ancho
+- [x] Auditoría de permisos a lo ancho
   criterio: en Auditoría de permisos las tarjetas de hallazgos se reparten en una rejilla adaptable (varias por fila en pantallas anchas, una en estrechas) en vez de una sola columna estrecha; no cambia la lógica de la auditoría; test o captura que compruebe que con 3 hallazgos y 1440 px de ancho hay más de una tarjeta por fila. Lo no especificado NO es motivo de rechazo.
   peso: ligero
 
