@@ -2,7 +2,7 @@ import { operationNotice } from '../activity';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { confirm, open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
-import { BookOpen, Check, CircleDashed, FilePlus, Download, Hammer, Loader2, Square, TriangleAlert, Undo2, Upload, X } from 'lucide-react';
+import { BookOpen, Check, CircleDashed, FilePlus, Download, Hammer, Info, Loader2, Square, TriangleAlert, Undo2, Upload, X } from 'lucide-react';
 import { useActiveGuildId, useShowNotification, useStore } from '../store/useStore';
 import {
   prepararLecturaModeracion, type EstimacionLectura, listarAgentesIa, enviarAlAsistente, leerPlanServidor, guardarPlanServidor, leerConversacion,
@@ -617,7 +617,7 @@ const ChatAsistente: React.FC<{ tipo: TipoAsistente }> = ({ tipo }) => {
           <GuardarPlantilla abierto={guardandoPlantilla} nombreInicial={nombreArchivoDelPlan(plan) === 'server-plan' ? '' : nombreArchivoDelPlan(plan)} onCerrar={() => setGuardandoPlantilla(false)}
             guardar={(nombre, descripcion, etiquetas) => invoke<PlantillaGuardada>('crear_plantilla_desde_plan', { plan, nombre, descripcion, etiquetas })} />
           {manualAbierto && (
-            <div className="asistente__aviso" role="region" aria-label={t('Plan manual')} style={{ display: 'block', maxHeight: '40%', overflow: 'auto' }}>
+            <div className="asistente__aviso asistente__aviso--info" role="region" aria-label={t('Plan manual')} style={{ display: 'block', maxHeight: '40%', overflow: 'auto' }}>
               <strong>{t('Plan manual')}</strong>
               <p>{t('Write one item per line. Lines that do not follow the syntax are free text: ARGUS keeps them but does not build them.')}</p>
               <ul>
@@ -652,7 +652,7 @@ const ChatAsistente: React.FC<{ tipo: TipoAsistente }> = ({ tipo }) => {
             onChange={(e) => cambiarPlan(e.target.value)}
           />
           {estructura && estructura.avisos.length > 0 && (
-            <div className="asistente__aviso" role="note" style={{ maxHeight: '20%', overflow: 'auto' }}>
+            <div className="asistente__aviso asistente__aviso--advertencia" role="note" style={{ maxHeight: '20%', overflow: 'auto' }}>
               <TriangleAlert size={14} />
               <span><strong>{t('Plan warnings')}</strong>{estructura.avisos.map((a, i) => <small key={i} style={{ display: 'block' }}>{t('Line {warning}', { warning: a })}</small>)}</span>
             </div>
@@ -753,7 +753,7 @@ const ChatAsistente: React.FC<{ tipo: TipoAsistente }> = ({ tipo }) => {
               />
             )}
             {sinSesion && (
-              <div className="asistente__aviso" role="alert">
+              <div className="asistente__aviso asistente__aviso--error" role="alert">
                 <TriangleAlert size={16} />
                 <span>{t('The AI agent is not signed in. Sign in with its command line and try again')}: <code>{agente === 'opencode' ? 'opencode auth login' : agente === 'codex' ? 'codex login' : 'claude'}</code></span>
               </div>
@@ -786,7 +786,7 @@ const ChatAsistente: React.FC<{ tipo: TipoAsistente }> = ({ tipo }) => {
                   <DiffView lineas={cambios.vista.lineas} label={t('Plan changes')} />
                 )}
                 {cambios.vista.avisos.length > 0 && (
-                  <div className="asistente__aviso" role="note">
+                  <div className="asistente__aviso asistente__aviso--advertencia" role="note">
                     <TriangleAlert size={16} />
                     <span>{cambios.vista.avisos.map((a) => <span key={a} style={{ display: 'block' }}>{a}</span>)}</span>
                   </div>
@@ -821,13 +821,13 @@ const ChatAsistente: React.FC<{ tipo: TipoAsistente }> = ({ tipo }) => {
                       actions: construccion.res.desde_estructura, descriptions: construccion.res.descripciones_ia,
                     })}</p>
                     {construccion.res.texto_libre > 0 && (
-                      <div className="asistente__aviso" role="note">
-                        <TriangleAlert size={16} />
+                      <div className="asistente__aviso asistente__aviso--info" role="note">
+                        <Info size={16} />
                         <span>{t('The plan also has {count} lines of free text that were not built. Ask the assistant in the chat to handle them.', { count: construccion.res.texto_libre })}</span>
                       </div>
                     )}
                     {construccion.res.avisos.length > 0 && (
-                      <div className="asistente__aviso" role="note">
+                      <div className="asistente__aviso asistente__aviso--advertencia" role="note">
                         <TriangleAlert size={16} />
                         <span><strong>{t('Plan warnings')}</strong>{construccion.res.avisos.map((a, i) => <small key={i} style={{ display: 'block' }}>{a}</small>)}</span>
                       </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { TriangleAlert } from 'lucide-react';
+import { Info, TriangleAlert } from 'lucide-react';
 import { useStore, useActiveGuildId, useShowNotification } from '../store/useStore';
 import { listarAgentesIa, getGuildSettings, saveGuildSettings, listChannels, listMembers, listRoles, listarMemoriaChat, borrarMemoriaChat, borrarTodaMemoriaChat, olvidarConversacionChat } from '../api/tauri';
 import type { NotaMemoria } from '../api/tauri';
@@ -125,8 +125,8 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
       <section className="asistente__panel" style={{ flex: '0 0 auto' }} aria-label={t('Discord replies')}>
         <header className="asistente__cabecera"><h3>{t('Discord replies')}</h3></header>
 
-        <div className="asistente__aviso" role="note">
-          <TriangleAlert size={16} />
+        <div className="asistente__aviso asistente__aviso--info" role="note">
+          <Info size={16} />
           <span>
             {t('The bot only replies while ARGUS is open.')} {t('Conversations are sent to the model provider of the chosen agent.')}
           </span>
@@ -302,7 +302,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
         <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
           <legend>{t('Orders from Discord')}</legend>
           {ajustes.chat_ordenes && <AvisoPermisosBot />}
-          <div className="asistente__aviso" role="note">
+          <div className="asistente__aviso asistente__aviso--advertencia" role="note">
             <TriangleAlert size={16} />
             <span>{t('Orders really change your server and are recorded in Logs.')}</span>
           </div>
