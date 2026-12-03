@@ -1398,4 +1398,7 @@ export const es: Record<string, string> = {
   "Latest operations": "Últimas operaciones",
   "No operations yet.": "Aún no hay operaciones.",
   "Open activity": "Abrir Actividad",
+  "Bot": "Bot",
+  "Granted": "Concedido",
+  "Missing": "Falta",
 };
