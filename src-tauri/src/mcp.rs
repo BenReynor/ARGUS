@@ -2836,7 +2836,7 @@ pub(crate) fn audit_channel_permissions(
     bits
 }
 
-fn tipo_de_overwrite(t: &str) -> Result<u8, String> {
+pub(crate) fn tipo_de_overwrite(t: &str) -> Result<u8, String> {
     match normalizar(t).as_str() {
         "rol" | "role" | "0" => Ok(0),
         "miembro" | "member" | "usuario" | "1" => Ok(1),

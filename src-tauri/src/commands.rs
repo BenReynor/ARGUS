@@ -3,7 +3,7 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::crypto;
 use crate::db::{self, BotConfig as DbBotConfig, CliAgentConfig, VigilanceConfig};
-use crate::discord::{DatosCanal, DatosRol};
+use crate::discord::{self, DatosCanal, DatosRol};
 use crate::state::{
     AppState, BotConfig, BotStatus, Channel, Config, Guild, Member, Role, ServerMap,
 };
@@ -585,7 +585,7 @@ pub fn rango_rol(r: &Role) -> (i32, std::cmp::Reverse<u64>) {
 }
 
 /// Rango del rol más alto de un miembro (`None` si solo tiene @everyone).
-fn rango_mas_alto(roles: &[Role], m: &Member) -> Option<(i32, std::cmp::Reverse<u64>)> {
+pub(crate) fn rango_mas_alto(roles: &[Role], m: &Member) -> Option<(i32, std::cmp::Reverse<u64>)> {
     roles
         .iter()
         .filter(|r| m.roles.contains(&r.id))
@@ -2890,6 +2890,25 @@ async fn save_guild_settings_en(
     db::save_guild_settings(&pool, &bot.id, &guild_id, &settings)
         .await
         .map_err(|e| e.to_string())?;
+    if settings.personality_enabled {
+        // También se registra al habilitar el chat con el Gateway ya conectado.
+        tauri::async_runtime::spawn(async move {
+            let resultado = async {
+                let guild = discord::parse_id(&guild_id, "server")?;
+                let token = crypto::decrypt(&bot.token_ciphertext).map_err(|e| e.to_string())?;
+                let aplicacion = match bot.application_id {
+                    Some(id) => discord::parse_id(&id, "application")?,
+                    None => discord::fetch_current_application(&token, None).await?.id,
+                };
+                let cliente = discord::build_client(&token, None);
+                crate::responder::ordenar::registrar(&cliente, aplicacion, guild).await
+            }
+            .await;
+            if let Err(e) = resultado {
+                tracing::warn!("Could not register /ordenar in {guild_id}: {e}");
+            }
+        });
+    }
     Ok("Server settings saved".to_string())
 }
 

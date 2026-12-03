@@ -173,10 +173,8 @@ fn conversador(
                 let config =
                     config.ok_or_else(|| "Application state is unavailable".to_string())?;
                 let mcp = crate::mcp::ArgusMcp::con_contexto(pool, None, config);
-                Ok(mcp
-                    .ejecutar_propuesta_con(&propuesta, &cancelar, &mut |_, _| {})
-                    .await?
-                    .resultados)
+                mcp.ejecutar_propuesta_con(&propuesta, &cancelar, &mut |_, _| {})
+                    .await
             })
         }),
         idioma: Arc::new(move || {
@@ -299,9 +297,67 @@ pub fn lanzar(
         let mut detector = crate::destruction::Detector::default();
         let protection_token = token.clone();
         let mut shard = Shard::new(ShardId::ONE, token.clone(), intents());
+        let mut aplicacion = None;
         loop {
             match shard.next_event().await {
                 Ok(evento) => {
+                    if let Event::Ready(ready) = &evento {
+                        aplicacion = Some(ready.application.id);
+                    }
+                    if let (Event::GuildCreate(guild), Some(aplicacion), Some(conv), Some(pool)) =
+                        (&evento, aplicacion, &conversador, &pool)
+                    {
+                        let (guild, pool, conv) = (guild.id, pool.clone(), conv.clone());
+                        tokio::spawn(async move {
+                            let ajustes = crate::db::get_guild_settings(
+                                &pool,
+                                &conv.bot_id.to_string(),
+                                &guild.to_string(),
+                            )
+                            .await;
+                            match ajustes {
+                                Ok(ajustes) if ajustes.personality_enabled => {
+                                    let cliente = crate::discord::build_client(&conv.token, None);
+                                    if let Err(e) = crate::responder::ordenar::registrar(
+                                        &cliente, aplicacion, guild,
+                                    )
+                                    .await
+                                    {
+                                        tracing::warn!(
+                                            "Could not register /ordenar in {guild}: {e}"
+                                        );
+                                    }
+                                }
+                                Ok(_) => {}
+                                Err(e) => {
+                                    tracing::warn!("Could not read settings for {guild}: {e}")
+                                }
+                            }
+                        });
+                    }
+                    if let (Event::InteractionCreate(interaccion), Some(conv)) =
+                        (&evento, &conversador)
+                    {
+                        let interaccion = interaccion.0.clone();
+                        let servidor = interaccion
+                            .guild_id
+                            .map(|id| {
+                                let id = id.to_string();
+                                mapas
+                                    .lock()
+                                    .unwrap()
+                                    .get(&id)
+                                    .map(|m| m.guild.name.clone())
+                                    .unwrap_or(id)
+                            })
+                            .unwrap_or_default();
+                        let conv = conv.clone();
+                        tokio::spawn(async move {
+                            if let Err(e) = conv.atender_ordenar(&interaccion, servidor).await {
+                                tracing::warn!("{e}");
+                            }
+                        });
+                    }
                     if matches!(&evento, Event::Ready(_) | Event::Resumed) {
                         if let Some((id, connected)) = health.lock().unwrap().as_mut() {
                             if id == &bot_id {
