@@ -151,6 +151,9 @@ export interface GuildSettings {
   /** IDs de usuarios a los que responde; vacía = todos. */
   chat_usuarios: string[];
   chat_roles: string[];
+  chat_consultas: boolean;
+  chat_consultas_usuarios: string[];
+  chat_consultas_roles: string[];
   /** Permite dar órdenes desde Discord. */
   chat_ordenes: boolean;
   /** IDs que pueden dar órdenes; vacía = nadie. */

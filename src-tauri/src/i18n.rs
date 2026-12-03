@@ -34,6 +34,7 @@ const CATALOGO_ES: &[(&str, &str)] = &[
     ("Manage Messages", "Gestionar mensajes"),
     ("Manage Nicknames", "Gestionar apodos"),
     ("Manage Threads", "Gestionar hilos"),
+    ("Queries are not enabled for you.", "Las consultas no están activadas para ti."),
     ("Could not query Discord: {reason}", "No pude consultar Discord: {reason}"),
     ("Could not determine channel permissions", "No se pudieron determinar los permisos de los canales"),
     ("Response channel not found", "No se encontró el canal de respuesta"),

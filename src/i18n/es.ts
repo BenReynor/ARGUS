@@ -4,6 +4,11 @@ export const NOMBRE_ES = 'Español';
 
 export const es: Record<string, string> = {
   'No users or roles selected = the bot replies to everyone. Otherwise, either a user or a role must match.': 'Sin usuarios ni roles seleccionados, el bot responde a todos. Si no, debe coincidir el usuario o uno de sus roles.',
+  'Query': 'Consultar',
+  'Allow Discord queries': 'Permitir consultas a Discord',
+  'Users who can query': 'Usuarios que pueden consultar',
+  'Roles that can query': 'Roles que pueden consultar',
+  'No users or roles selected = anyone receiving replies can query.': 'Sin usuarios ni roles seleccionados = puede consultar cualquiera que reciba respuestas.',
   'Roles allowed to receive replies': 'Roles que pueden recibir respuestas',
   'Roles that can give orders': 'Roles que pueden dar órdenes',
   'Choose at least one authorized user or role to turn orders on.': 'Elige al menos un usuario o rol autorizado para activar las órdenes.',
@@ -1044,7 +1049,7 @@ export const es: Record<string, string> = {
   'No members found.': 'No se encontraron miembros.',
   'Wait per user (seconds)': 'Espera por usuario (segundos)',
   'Context messages': 'Mensajes de contexto',
-  'Previous channel messages passed to the agent (max {max}).': 'Mensajes previos del canal que se pasan al agente (máximo {max}).',
+  'Previous channel messages passed to the agent when the author can query Discord (max {max}).': 'Mensajes previos del canal que se pasan al agente si el autor puede consultar Discord (máximo {max}).',
   'Server context limit (characters)': 'Límite del contexto del servidor (caracteres)',
   'Characters of the server context passed to the agent ({min}–{max}). Default: {def}.': 'Caracteres del contexto del servidor que se pasan al agente ({min}–{max}). Por defecto: {def}.',
   'Remember short notes about each person': 'Recordar notas breves de cada persona',

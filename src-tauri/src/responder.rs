@@ -861,7 +861,19 @@ impl Conversador {
         ajustes: &GuildSettings,
     ) -> Result<Option<(TipoOrden, String)>, String> {
         let base = self.base_url.as_deref();
-        let canal = e.msg.canal_id.to_string();
+        let (bot, guild, autor) = (
+            self.bot_id.to_string(),
+            e.guild_id.to_string(),
+            e.msg.autor_id.to_string(),
+        );
+        let consultas_permitidas = ajustes.chat_consultas
+            && ((ajustes.chat_consultas_usuarios.is_empty()
+                && ajustes.chat_consultas_roles.is_empty())
+                || ajustes.chat_consultas_usuarios.contains(&autor)
+                || e.msg
+                    .autor_roles
+                    .iter()
+                    .any(|r| ajustes.chat_consultas_roles.contains(r)));
         let agente = ajustes.chat_agente.as_str();
         let ruta = (self.buscar_agente)(agente)
             .ok_or_else(|| format!("The AI agent «{agente}» is not installed"))?;
@@ -874,9 +886,13 @@ impl Conversador {
                 drop(r);
             }
         }
-        let previos = self.leer_previos(&canal, e.mensaje_id).await;
-        let autorizado =
-            crate::db::ordenes_activas(ajustes, &e.msg.autor_id.to_string(), &e.msg.autor_roles);
+        let previos = if consultas_permitidas && ajustes.chat_contexto > 0 {
+            self.leer_previos(&e.msg.canal_id.to_string(), e.mensaje_id)
+                .await
+        } else {
+            Vec::new()
+        };
+        let autorizado = crate::db::ordenes_activas(ajustes, &autor, &e.msg.autor_roles);
         let contexto = (self.ordenes.leer_contexto)(e.guild_id).await;
         let continua = ajustes.chat_sesion_continua && self.pool.is_some();
         let prompt = if ajustes.chat_personaje {
@@ -910,11 +926,6 @@ impl Conversador {
         };
         // Memoria opcional: solo la nota del autor actual, y solo con el ajuste activo.
         let memoria = ajustes.chat_memoria;
-        let (bot, guild, autor) = (
-            self.bot_id.to_string(),
-            e.guild_id.to_string(),
-            e.msg.autor_id.to_string(),
-        );
         let nota = match (&self.pool, memoria) {
             (Some(pool), true) => crate::db::leer_nota_memoria(pool, &bot, &guild, &autor)
                 .await
@@ -923,7 +934,11 @@ impl Conversador {
             _ => None,
         };
         let prompt = crate::chat::con_memoria(prompt, memoria, nota.as_deref());
-        let prompt = format!("{prompt}\nFor questions about the server's organization, including indirect questions, consult current data instead of asking for screenshots. Write exactly one separate line `CONSULTA[canales]` for categories and channels, or `CONSULTA[roles]` for roles. ARGUS will read it and provide the result; do not invent it.\n");
+        let prompt = if consultas_permitidas {
+            format!("{prompt}\nFor questions about the server's organization, including indirect questions, consult current data instead of asking for screenshots. Write exactly one separate line `CONSULTA[canales]` for categories and channels, or `CONSULTA[roles]` for roles. ARGUS will read it and provide the result; do not invent it.\n")
+        } else {
+            prompt
+        };
         let respuesta = if continua {
             self.turno_continuo(agente, &ruta, &ajustes.chat_modelo, &prompt, &bot, &guild)
                 .await?
@@ -936,7 +951,11 @@ impl Conversador {
             "CONSULTA[roles]" => Some("roles"),
             _ => None,
         });
-        let respuesta = if let Some(tipo) = consulta {
+        let respuesta = if !consultas_permitidas
+            && respuesta.lines().any(|l| l.trim().starts_with("CONSULTA["))
+        {
+            crate::i18n::tr(&(self.ordenes.idioma)(), "Queries are not enabled for you.")
+        } else if let Some(tipo) = consulta {
             let resultado: Result<(String, bool), String> = if tipo == "canales" {
                 async {
                     let canales =
@@ -2260,6 +2279,74 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn consultas_respetan_interruptor_y_listas() {
+        for (activo, rol, permitido) in [
+            (false, true, false),
+            (true, true, true),
+            (true, false, false),
+        ] {
+            let server = MockServer::start().await;
+            mock_discord(&server).await;
+            let dir = std::env::temp_dir().join(format!(
+                "argus-consultas-control-{}-{activo}-{rol}",
+                std::process::id()
+            ));
+            std::fs::create_dir_all(&dir).unwrap();
+            let agente = dir.join("agent.sh");
+            std::fs::write(
+                &agente,
+                r#"#!/bin/sh
+prompt=$(cat)
+case "$prompt" in
+  *'Discord read result'*) echo 'Resultado consultado' ;;
+  *)
+    printf '%s' "$prompt" > "${0%/*}/prompt.txt"
+    echo 'CONSULTA[roles]'
+    echo 'Envía una captura'
+    ;;
+esac
+"#,
+            )
+            .unwrap();
+            std::fs::set_permissions(&agente, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let (mut c, _) = conversador(&server, agente, LIMITE_AGENTE).await;
+            c.ordenes.idioma = Arc::new(|| "es".into());
+            let mut e = entrada(1, true);
+            if rol {
+                e.msg.autor_roles.push("7".into());
+            }
+            let a = GuildSettings {
+                chat_consultas: activo,
+                chat_consultas_roles: vec!["7".into()],
+                chat_consultas_usuarios: vec!["2".into()],
+                chat_contexto: 10,
+                ..ajustes()
+            };
+            assert_eq!(c.atender(e, &a).await, Resultado::Respondido);
+            let requests = server.received_requests().await.unwrap();
+            let lecturas: Vec<_> = requests
+                .iter()
+                .filter(|r| r.method.as_str() == "GET")
+                .map(|r| r.url.path())
+                .collect();
+            let prompt = std::fs::read_to_string(dir.join("prompt.txt")).unwrap();
+            assert_eq!(prompt.contains("CONSULTA[canales]"), permitido);
+            assert_eq!(prompt.contains("CONSULTA[roles]"), permitido);
+            let publicado = textos(&envios(&server).await);
+            if permitido {
+                assert_eq!(
+                    lecturas,
+                    ["/api/v10/channels/10/messages", "/api/v10/guilds/555/roles"]
+                );
+                assert_eq!(publicado, ["Resultado consultado"]);
+            } else {
+                assert!(lecturas.is_empty(), "Lecturas de Discord: {lecturas:?}");
+                assert_eq!(publicado, ["Las consultas no están activadas para ti."]);
+            }
+        }
+    }
+
+    #[tokio::test]
     async fn consulta_chat_lee_discord_y_publica_resultado_o_motivo() {
         for (falla, hilo) in [(false, false), (true, false), (false, true)] {
             let server = MockServer::start().await;
@@ -2330,7 +2417,17 @@ esac
             c.ordenes.idioma = Arc::new(|| "es".into());
             let mut e = entrada(1, true);
             e.texto = "¿qué categorías hay?".into();
-            assert_eq!(c.atender(e, &ajustes()).await, Resultado::Respondido);
+            assert_eq!(
+                c.atender(
+                    e,
+                    &GuildSettings {
+                        chat_consultas: true,
+                        ..ajustes()
+                    }
+                )
+                .await,
+                Resultado::Respondido
+            );
             let publicado = textos(&envios(&server).await).join(" ");
             assert!(!publicado.contains("CONSULTA["));
             assert!(!publicado.contains("captura"));
@@ -2537,6 +2634,7 @@ esac
         let a = GuildSettings {
             chat_max_diario: 2,
             chat_espera_s: 0,
+            chat_consultas: true,
             ..ajustes()
         };
         let mut tareas = Vec::new();
@@ -2676,6 +2774,7 @@ esac
         let a = GuildSettings {
             chat_max_diario: 1,
             chat_espera_s: 0,
+            chat_consultas: true,
             ..ajustes()
         };
         assert!(matches!(
@@ -2776,7 +2875,11 @@ esac
             LIMITE_AGENTE,
         )
         .await;
-        let r = c.atender(entrada(1, true), &ajustes()).await;
+        let a = GuildSettings {
+            chat_consultas: true,
+            ..ajustes()
+        };
+        let r = c.atender(entrada(1, true), &a).await;
         assert_eq!(r, Resultado::Respondido);
 
         let enviados = envios(&server).await;
@@ -2981,6 +3084,7 @@ printf 'Hola.'
                 entrada(1, true),
                 &GuildSettings {
                     chat_personaje: false,
+                    chat_consultas: true,
                     ..ajustes_ordenes(false)
                 }
             )
@@ -3016,10 +3120,11 @@ printf 'Hola.'
         .unwrap();
         let (mut c, logs) = conversador(&server, agente, LIMITE_AGENTE).await;
         let aplicadas = aplicador_falso(&mut c);
-        assert_eq!(
-            c.atender(entrada(1, true), &ajustes_ordenes(false)).await,
-            Resultado::Respondido
-        );
+        let a = GuildSettings {
+            chat_consultas: true,
+            ..ajustes_ordenes(false)
+        };
+        assert_eq!(c.atender(entrada(1, true), &a).await, Resultado::Respondido);
         assert_eq!(textos(&envios(&server).await), vec!["Hola."]);
         assert!(aplicadas.lock().unwrap().is_empty());
         assert!(!logs

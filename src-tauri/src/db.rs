@@ -795,6 +795,12 @@ pub struct GuildSettings {
     pub chat_usuarios: Vec<String>,
     #[serde(default)]
     pub chat_roles: Vec<String>,
+    #[serde(default)]
+    pub chat_consultas: bool,
+    #[serde(default)]
+    pub chat_consultas_usuarios: Vec<String>,
+    #[serde(default)]
+    pub chat_consultas_roles: Vec<String>,
     /// Permite dar órdenes al agente desde Discord.
     #[serde(default)]
     pub chat_ordenes: bool,
@@ -952,6 +958,9 @@ impl Default for GuildSettings {
             chat_espontaneo: ChatEspontaneo::default(),
             chat_usuarios: Vec::new(),
             chat_roles: Vec::new(),
+            chat_consultas: false,
+            chat_consultas_usuarios: Vec::new(),
+            chat_consultas_roles: Vec::new(),
             chat_ordenes: false,
             chat_ordenes_usuarios: Vec::new(),
             chat_ordenes_roles: Vec::new(),
@@ -1898,6 +1907,8 @@ mod guild_settings_tests {
         assert_eq!(s.chat_agente, "claude");
         assert!(s.chat_canales.is_empty());
         assert_eq!((s.chat_espera_s, s.chat_contexto), (10, 10));
+        assert!(!s.chat_consultas);
+        assert!(s.chat_consultas_usuarios.is_empty() && s.chat_consultas_roles.is_empty());
     }
 
     #[test]

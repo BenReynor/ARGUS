@@ -225,7 +225,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
           />
           <Input
             etiqueta={t('Context messages')}
-            ayuda={t('Previous channel messages passed to the agent (max {max}).', { max: CONTEXTO_MAX })}
+            ayuda={t('Previous channel messages passed to the agent when the author can query Discord (max {max}).', { max: CONTEXTO_MAX })}
             type="number" min={0} max={CONTEXTO_MAX} value={ajustes.chat_contexto}
             onChange={(e) => cambiar({ chat_contexto: numero(e.target.value, 0, CONTEXTO_MAX, 10) })}
           />
@@ -287,6 +287,16 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
           onChange={(e) => cambiar({ chat_max_diario: numero(e.target.value, 0, 4294967295, 200) })}
         />
         <p role="status">{t('Replies reserved today (UTC): {count}', { count: contador })}</p>
+
+        <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
+          <legend>{t('Query')}</legend>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-2)' }}>
+            <input type="checkbox" role="switch" checked={ajustes.chat_consultas ?? false} onChange={(e) => cambiar({ chat_consultas: e.target.checked })} />
+            <span>{t('Allow Discord queries')}</span>
+          </label>
+          <SelectorMiembros etiqueta={t('Users who can query')} ayuda={t('No users or roles selected = anyone receiving replies can query.')} miembros={miembros} valor={ajustes.chat_consultas_usuarios ?? []} onChange={(ids) => cambiar({ chat_consultas_usuarios: ids })} />
+          <SelectorRoles etiqueta={t('Roles that can query')} roles={roles} valor={ajustes.chat_consultas_roles ?? []} onChange={(ids) => cambiar({ chat_consultas_roles: ids })} />
+        </fieldset>
 
         <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
           <legend>{t('Orders from Discord')}</legend>
