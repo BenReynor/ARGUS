@@ -165,9 +165,14 @@ impl Conversador {
             )
             .await;
         };
+        let autor_roles: Vec<String> = interaccion
+            .member
+            .as_ref()
+            .map(|m| m.roles.iter().map(ToString::to_string).collect())
+            .unwrap_or_default();
         if autor.bot
             || !ajustes.personality_enabled
-            || !crate::db::ordenes_activas(&ajustes, &autor.id.to_string())
+            || !crate::db::ordenes_activas(&ajustes, &autor.id.to_string(), &autor_roles)
         {
             return seguimiento(&api, interaccion, &t(&idioma, SIN_PERMISO), &[]).await;
         }
@@ -181,6 +186,7 @@ impl Conversador {
                 let e = Entrada {
                     msg: MensajeEntrante {
                         autor_id: autor.id.get(),
+                        autor_roles,
                         canal_id: canal.get(),
                         ..Default::default()
                     },

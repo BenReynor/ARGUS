@@ -150,10 +150,15 @@ export interface GuildSettings {
   chat_espontaneo: ChatEspontaneo;
   /** IDs de usuarios a los que responde; vacía = todos. */
   chat_usuarios: string[];
+  chat_roles: string[];
+  chat_consultas: boolean;
+  chat_consultas_usuarios: string[];
+  chat_consultas_roles: string[];
   /** Permite dar órdenes desde Discord. */
   chat_ordenes: boolean;
   /** IDs que pueden dar órdenes; vacía = nadie. */
   chat_ordenes_usuarios: string[];
+  chat_ordenes_roles: string[];
   chat_ordenes_confirmar: boolean;
   chat_personaje: boolean;
   chat_sesion_continua: boolean;
