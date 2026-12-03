@@ -2793,7 +2793,7 @@ fn fragmento_de(contenido: &str, aguja_plegada: &str) -> Option<String> {
 
 /// 0 = rol, 1 = miembro (igual que `Overwrite::type_`).
 /// Discord applies @everyone, combined role overwrites, then the member overwrite.
-fn audit_channel_permissions(
+pub(crate) fn audit_channel_permissions(
     gid: &str,
     owner: Option<&str>,
     member: &crate::state::Member,

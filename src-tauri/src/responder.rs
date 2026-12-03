@@ -786,6 +786,180 @@ impl Conversador {
         }
     }
 
+    async fn comprobar_permisos_autor(
+        &self,
+        e: &Entrada,
+        propuesta: &Propuesta,
+        idioma: &str,
+    ) -> Result<(), String> {
+        let gid = e.guild_id.to_string();
+        let autor = e.msg.autor_id.to_string();
+        let base = self.base_url.as_deref();
+        let owner = crate::discord::fetch_guild_owner_id(&self.token, base, &gid).await?;
+        if owner.as_deref() == Some(autor.as_str()) {
+            return Ok(());
+        }
+        let roles = crate::discord::fetch_guild_roles(&self.token, base, &gid).await?;
+        let miembro = crate::discord::fetch_guild_member(&self.token, base, &gid, &autor).await?;
+        let canales = crate::discord::fetch_guild_channels(&self.token, base, &gid).await?;
+        let nombres = crate::propuesta::Nombres::desde(&roles, &canales);
+        let global = crate::discord::calcular_permisos(
+            &gid,
+            owner.as_deref(),
+            &autor,
+            &roles,
+            &miembro.roles,
+        );
+        if owner.as_deref() == Some(autor.as_str()) || global & (1 << 3) != 0 {
+            return Ok(());
+        }
+        let mut virtuales: Vec<crate::state::Channel> = Vec::new();
+        for accion in &crate::propuesta::ordenar_propuesta(propuesta).acciones {
+            let requisitos: &[(u32, &str)] = match accion.herramienta.as_str() {
+                "enviar_mensaje" | "avisar" | "crear_encuesta" => {
+                    &[(10, "View Channel"), (11, "Send Messages")]
+                }
+                "crear_canal"
+                | "editar_canal"
+                | "borrar_canal"
+                | "ordenar_canales"
+                | "permiso_canal"
+                | "quitar_permiso_canal" => &[(4, "Manage Channels")],
+                "crear_rol" | "editar_rol" | "borrar_rol" | "ordenar_roles" | "dar_rol"
+                | "quitar_rol" => &[(28, "Manage Roles")],
+                "aplicar_restauracion" => &[(4, "Manage Channels"), (28, "Manage Roles")],
+                "cambiar_apodo" => &[(27, "Manage Nicknames")],
+                "silenciar" => &[(40, "Moderate Members")],
+                "expulsar" => &[(1, "Kick Members")],
+                "banear" | "desbanear" => &[(2, "Ban Members")],
+                "borrar_mensaje" | "borrar_mensajes" => &[(13, "Manage Messages")],
+                _ => continue,
+            };
+            let args = nombres
+                .resolver_args(&accion.herramienta, &accion.args)
+                .unwrap_or_else(|_| accion.args.clone());
+            let original = accion
+                .args
+                .get("channel_id")
+                .or_else(|| accion.args.get("categoria_id"))
+                .or_else(|| accion.args.get("parent"))
+                .and_then(|v| v.as_str());
+            let virtual_destino = original.and_then(|id| {
+                virtuales.iter().rev().find(|c| {
+                    crate::propuesta::clave(&c.name)
+                        == crate::propuesta::clave(id.trim_start_matches('#'))
+                })
+            });
+            let destino = args
+                .get("channel_id")
+                .or_else(|| args.get("categoria_id"))
+                .or_else(|| args.get("parent"))
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.is_empty());
+            let canal = virtual_destino
+                .or_else(|| {
+                    destino.and_then(|id| {
+                        virtuales.iter().rev().chain(canales.iter()).find(|c| {
+                            c.id == id
+                                || crate::propuesta::clave(&c.name)
+                                    == crate::propuesta::clave(id.trim_start_matches('#'))
+                        })
+                    })
+                })
+                .or_else(|| {
+                    (accion.herramienta == "avisar")
+                        .then(|| canales.iter().find(|c| c.id == e.msg.canal_id.to_string()))
+                        .flatten()
+                });
+            if (destino.is_some() || accion.herramienta == "avisar") && canal.is_none() {
+                return Err(crate::i18n::tr(
+                    idioma,
+                    "Could not verify the destination channel permissions",
+                ));
+            }
+            let bits = canal
+                .map(|c| {
+                    crate::mcp::audit_channel_permissions(
+                        &gid,
+                        owner.as_deref(),
+                        &miembro,
+                        &roles,
+                        c,
+                    )
+                })
+                .unwrap_or(global);
+            for (bit, nombre) in requisitos {
+                if bits & (1 << bit) == 0 {
+                    let lugar = canal
+                        .map(|c| format!("#{}", c.name))
+                        .unwrap_or_else(|| format!("#{}", e.canal));
+                    let nombre = crate::i18n::tr(idioma, nombre);
+                    return Err(crate::i18n::tr(
+                        idioma,
+                        &format!("The author is missing the permission «{nombre}» in {lugar}"),
+                    ));
+                }
+            }
+            if accion.herramienta == "crear_canal" {
+                if let Some(nombre) = accion.args.get("nombre").and_then(|v| v.as_str()) {
+                    let mut nuevo = crate::state::Channel {
+                        id: nombre.to_string(),
+                        name: nombre.to_string(),
+                        channel_type: 0,
+                        parent_id: None,
+                        position: 0,
+                        overwrites: canal.and_then(|c| c.overwrites.clone()),
+                        permissions_bitfield: None,
+                        topic: None,
+                    };
+                    if let Some(permisos) = accion.args.get("permisos").and_then(|v| v.as_array()) {
+                        let overwrites = nuevo.overwrites.get_or_insert_with(Vec::new);
+                        for permiso in permisos {
+                            let objetivo = permiso
+                                .get("objetivo")
+                                .and_then(|v| v.as_str())
+                                .unwrap_or("");
+                            let tipo = permiso.get("tipo").and_then(|v| v.as_str()).unwrap_or("");
+                            let id = if objetivo == "@everyone" {
+                                gid.clone()
+                            } else if tipo == "rol" {
+                                roles
+                                    .iter()
+                                    .find(|r| {
+                                        r.id == objetivo || r.name.eq_ignore_ascii_case(objetivo)
+                                    })
+                                    .map(|r| r.id.clone())
+                                    .unwrap_or_else(|| objetivo.to_string())
+                            } else {
+                                objetivo.to_string()
+                            };
+                            let bits = |campo: &str| -> Result<String, String> {
+                                match permiso.get(campo) {
+                                    None => Ok("0".into()),
+                                    Some(v) => serde_json::from_value::<crate::mcp::PermisosParam>(
+                                        v.clone(),
+                                    )
+                                    .map_err(|e| e.to_string())?
+                                    .a_bits(),
+                                }
+                            };
+                            let tipo_num = u8::from(tipo == "miembro");
+                            overwrites.retain(|o| o.id != id || o.type_ != tipo_num);
+                            overwrites.push(crate::state::Overwrite {
+                                id,
+                                type_: tipo_num,
+                                allow: bits("permitir")?,
+                                deny: bits("denegar")?,
+                            });
+                        }
+                    }
+                    virtuales.push(nuevo);
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Aplica la propuesta (el llamador ya reservó el servidor) y publica el resultado.
     async fn aplicar_propuesta(
         &self,
@@ -794,6 +968,10 @@ impl Conversador {
         idioma: &str,
         parada: &Parada,
     ) {
+        if let Err(motivo) = self.comprobar_permisos_autor(e, &propuesta, idioma).await {
+            self.fallo_orden(e, idioma, &motivo).await;
+            return;
+        }
         if let Err(error) = self.asegurar_cupo(e).await {
             self.log(format!("[WARN] {error}"));
             return;
@@ -2318,7 +2496,10 @@ esac
         let server = MockServer::start().await;
         mock_discord(&server).await;
         for (suffix, value) in [
-            ("", serde_json::json!({"id":"555","name":"Fixture guild"})),
+            (
+                "",
+                serde_json::json!({"id":"555","name":"Fixture guild","owner_id":"1"}),
+            ),
             (
                 "/roles",
                 serde_json::json!([{"id":"555","name":"@everyone","permissions":"1024"}]),
@@ -2429,6 +2610,33 @@ esac
     }
 
     async fn mock_discord(server: &MockServer) {
+        Mock::given(method("GET"))
+            .and(path("/api/v10/guilds/555"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(serde_json::json!({"owner_id":"1"})),
+            )
+            .with_priority(10)
+            .mount(server)
+            .await;
+        Mock::given(method("GET")).and(path("/api/v10/guilds/555/roles"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!([
+                {"id":"555","name":"everyone","color":0,"hoist":false,"flags":0,"position":0,"permissions":"8","managed":false,"mentionable":false}
+            ]))).with_priority(10)
+            .mount(server).await;
+        Mock::given(method("GET")).and(path("/api/v10/guilds/555/members/1"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "user":{"id":"1","username":"user","discriminator":"0","avatar":null},
+                "roles":[],"joined_at":"2024-01-02T03:04:05.000000+00:00","deaf":false,"mute":false,"flags":0
+            }))).with_priority(10)
+            .mount(server).await;
+        Mock::given(method("GET"))
+            .and(path("/api/v10/guilds/555/channels"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!([
+                {"id":"10","type":0,"name":"general","position":0,"permission_overwrites":[]}
+            ])))
+            .with_priority(10)
+            .mount(server)
+            .await;
         Mock::given(method("POST"))
             .and(path("/api/v10/channels/10/typing"))
             .respond_with(ResponseTemplate::new(204))
@@ -3384,6 +3592,130 @@ EOF"#;
         );
         c.atender(confirmar(1, "yes"), &ajustes).await;
         assert!(aplicadas.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn permisos_del_autor_impiden_aplicar_toda_la_propuesta() {
+        for permitido in [false, true] {
+            let server = MockServer::start().await;
+            mock_discord(&server).await;
+            Mock::given(method("GET"))
+                .and(path("/api/v10/guilds/555"))
+                .respond_with(
+                    ResponseTemplate::new(200).set_body_json(serde_json::json!({"owner_id":"9"})),
+                )
+                .with_priority(1)
+                .mount(&server)
+                .await;
+            Mock::given(method("GET")).and(path("/api/v10/guilds/555/roles"))
+                .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!([
+                    {"id":"555","name":"everyone","color":0,"hoist":false,"flags":0,"position":0,"permissions":"3072","managed":false,"mentionable":false}
+                ]))).with_priority(1).mount(&server).await;
+            let denegado = if permitido { "0" } else { "2048" };
+            Mock::given(method("GET")).and(path("/api/v10/guilds/555/channels"))
+                .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!([
+                    {"id":"10","type":0,"name":"general","position":0,"permission_overwrites":[]},
+                    {"id":"11","type":0,"name":"anuncios","position":1,"permission_overwrites":[{"id":"555","type":0,"allow":"0","deny":denegado}]}
+                ]))).with_priority(1).mount(&server).await;
+            let (mut c, _) = conversador(
+                &server,
+                agente_falso("autor-permisos", "exit 1"),
+                LIMITE_AGENTE,
+            )
+            .await;
+            let aplicadas = aplicador_falso(&mut c);
+            let propuesta = Propuesta {
+                resumen: "test".into(),
+                acciones: vec![crate::propuesta::Accion {
+                    herramienta: "enviar_mensaje".into(),
+                    args: serde_json::json!({"channel_id":"11","contenido":"aviso"}),
+                    descripcion: "aviso".into(),
+                }],
+            };
+            assert!(crate::db::ordenes_activas(&ajustes_ordenes(false), "1"));
+            c.aplicar_propuesta(&entrada(1, true), propuesta, "en", &Parada::default())
+                .await;
+            assert_eq!(aplicadas.lock().unwrap().len(), usize::from(permitido));
+            if !permitido {
+                let mensajes = textos(&envios(&server).await);
+                assert!(
+                    mensajes
+                        .iter()
+                        .any(|m| m.contains("Send Messages") && m.contains("#anuncios")),
+                    "{mensajes:?}"
+                );
+                assert!(!server.received_requests().await.unwrap().iter().any(|r| r
+                    .method
+                    .as_str()
+                    == "POST"
+                    && r.url.path() == "/api/v10/channels/11/messages"));
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn permisos_en_canales_creados_en_la_propuesta() {
+        let server = MockServer::start().await;
+        mock_discord(&server).await;
+        Mock::given(method("GET"))
+            .and(path("/api/v10/guilds/555"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(serde_json::json!({"owner_id":"9"})),
+            )
+            .with_priority(1)
+            .mount(&server)
+            .await;
+        Mock::given(method("GET")).and(path("/api/v10/guilds/555/roles"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!([
+                {"id":"555","name":"everyone","color":0,"hoist":false,"flags":0,"position":0,"permissions":"3088","managed":false,"mentionable":false}
+            ]))).with_priority(1).mount(&server).await;
+        let (c, _) = conversador(
+            &server,
+            agente_falso("canales-nuevos", "exit 1"),
+            LIMITE_AGENTE,
+        )
+        .await;
+        for denegar in [false, true] {
+            let permisos = if denegar {
+                serde_json::json!([{"tipo":"rol", "objetivo":"@everyone", "denegar":["SendMessages"]}])
+            } else {
+                serde_json::json!([])
+            };
+            let accion = |herramienta: &str, args| crate::propuesta::Accion {
+                herramienta: herramienta.into(),
+                args,
+                descripcion: String::new(),
+            };
+            let propuesta = Propuesta {
+                resumen: String::new(),
+                acciones: vec![
+                    accion(
+                        "crear_canal",
+                        serde_json::json!({"nombre":"grupo", "tipo":"categoria", "permisos":permisos}),
+                    ),
+                    accion(
+                        "crear_canal",
+                        serde_json::json!({"nombre":"nuevo", "parent":"grupo"}),
+                    ),
+                    accion(
+                        "enviar_mensaje",
+                        serde_json::json!({"channel_id":"nuevo", "contenido":"hola"}),
+                    ),
+                ],
+            };
+            let resultado = c
+                .comprobar_permisos_autor(&entrada(1, true), &propuesta, "en")
+                .await;
+            if denegar {
+                let motivo = resultado.unwrap_err();
+                assert!(
+                    motivo.contains("Send Messages") && motivo.contains("#nuevo"),
+                    "{motivo}"
+                );
+            } else {
+                assert!(resultado.is_ok(), "{resultado:?}");
+            }
+        }
     }
 
     #[tokio::test]

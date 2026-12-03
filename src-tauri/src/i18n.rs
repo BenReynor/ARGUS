@@ -12,6 +12,15 @@ pub const IDIOMA_DEFECTO: &str = "en";
 
 /// Catálogo español: (texto fuente en inglés, traducción).
 const CATALOGO_ES: &[(&str, &str)] = &[
+    ("Could not verify the destination channel permissions", "No se pudieron comprobar los permisos del canal de destino"),
+    ("The author is missing the permission «{permission}» in {channel}", "Al autor le falta el permiso «{permission}» en {channel}"),
+    ("View Channel", "Ver canal"),
+    ("Send Messages", "Enviar mensajes"),
+    ("Moderate Members", "Moderar miembros"),
+    ("Kick Members", "Expulsar miembros"),
+    ("Ban Members", "Banear miembros"),
+    ("Manage Messages", "Gestionar mensajes"),
+    ("Manage Nicknames", "Gestionar apodos"),
     ("Could not query Discord: {reason}", "No pude consultar Discord: {reason}"),
     ("Could not determine channel permissions", "No se pudieron determinar los permisos de los canales"),
     ("Response channel not found", "No se encontró el canal de respuesta"),
