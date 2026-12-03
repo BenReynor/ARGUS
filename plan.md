@@ -832,19 +832,19 @@ Origen: feedback del usuario (el bot pidió una captura para listar categorías 
 
 - [ ] Consultas de solo lectura desde el chat
   criterio: el modelo del chat puede escribir una línea `CONSULTA[canales]` (categorías y canales con su categoría) o `CONSULTA[roles]`; esa línea nunca se publica; ARGUS hace la lectura con el cliente de Discord, sin confirmación, y vuelve a llamar al modelo una sola vez con el resultado para que conteste; como mucho una consulta por mensaje; el prompt del chat explica que debe consultar en vez de pedir capturas, también ante preguntas indirectas sobre la organización del servidor; si la lectura falla, la respuesta dice el motivo en el idioma del servidor. Tests con un cliente falso: «¿qué categorías hay?» produce una respuesta con las categorías actuales y sin pedir captura; la línea CONSULTA no aparece en lo publicado; un fallo de Discord produce un mensaje con el motivo. Lo no especificado NO es motivo de rechazo.
-  peso: 3
+  peso: pesado
 
 - [ ] Las consultas no revelan canales restringidos
   criterio: depende de «Consultas de solo lectura desde el chat»; el resultado de `CONSULTA[canales]` solo incluye canales que el autor puede ver y que también puede ver todo el que ve el canal donde se responde (con los overwrites de canal y categoría aplicados a @everyone y a los roles; un canal visible para @everyone en el canal de respuesta implica listar solo canales visibles para @everyone); si se omitió algo, la respuesta dice que la lista es parcial sin nombrar lo omitido; las funciones de visibilidad son puras y con tests: en un canal público no aparecen los nombres de canales de staff; en un canal de staff sí aparecen. Lo no especificado NO es motivo de rechazo.
-  peso: 3
+  peso: pesado
 
 - [ ] Las órdenes respetan los permisos reales del autor
   criterio: además de `ordenes_activas` (interruptor «Ejecutar» y lista de autores), antes de aplicar una propuesta pedida desde Discord ARGUS comprueba con los permisos efectivos del autor en Discord (roles + overwrites del canal destino) que puede hacer cada acción: `enviar_mensaje`/`avisar`/`crear_encuesta` exigen ver el canal y enviar mensajes en él; crear o editar canales y categorías exige gestionar canales; roles exige gestionar roles; moderación exige el permiso de Discord correspondiente; el dueño y Administrador pueden todo; si falta un permiso no se aplica nada y se responde qué permiso falta y en qué canal. Tests: autor en la lista sin permiso de enviar en #anuncios → propuesta rechazada con el motivo y sin llamada a Discord; con permiso → se aplica. Lo no especificado NO es motivo de rechazo.
-  peso: 3
+  peso: pesado
 
 - [ ] Publicar en otro canal por orden desde el chat
   criterio: el prompt del chat indica que, si el autor tiene órdenes activas, una petición como «publica este aviso en #general» se convierte en `ORDEN[estructura]` (o la marca que use el constructor para `enviar_mensaje`) en vez de decir que solo puede dar el texto, y que si el autor no tiene órdenes activas debe decir que no tiene permiso para ordenarlo; la propuesta muestra el canal destino y el texto exacto antes del «sí»; tras confirmar se publica una sola vez (un segundo «sí» o un clic repetido no vuelve a publicar) y se informa del resultado comprobado (enlace o ID del mensaje). Tests con cliente falso: autor sin órdenes → nada publicado y respuesta de falta de permiso; autor con órdenes → propuesta, «sí», exactamente una llamada de envío al canal pedido. Lo no especificado NO es motivo de rechazo.
-  peso: 2
+  peso: normal
 
 ## Ideas fuera de esta etapa
 
