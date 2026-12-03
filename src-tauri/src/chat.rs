@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 pub struct MensajeEntrante {
     pub autor_id: u64,
     pub autor_es_bot: bool,
+    pub autor_roles: Vec<String>,
     pub canal_id: u64,
     /// Solo menciones directas de usuarios; `@everyone`, `@here` y las
     /// menciones de rol no cuentan y no se incluyen aquí.
@@ -141,7 +142,13 @@ pub fn debe_responder(
         return false;
     }
     let autor = msg.autor_id.to_string();
-    if !ajustes.chat_usuarios.is_empty() && !ajustes.chat_usuarios.contains(&autor) {
+    if !(ajustes.chat_usuarios.is_empty() && ajustes.chat_roles.is_empty())
+        && !ajustes.chat_usuarios.contains(&autor)
+        && !msg
+            .autor_roles
+            .iter()
+            .any(|r| ajustes.chat_roles.contains(r))
+    {
         return false;
     }
     match ultima_respuesta_s {
@@ -177,7 +184,13 @@ pub fn debe_responder_espontaneo(
         return false;
     }
     let autor = msg.autor_id.to_string();
-    if !ajustes.chat_usuarios.is_empty() && !ajustes.chat_usuarios.contains(&autor) {
+    if !(ajustes.chat_usuarios.is_empty() && ajustes.chat_roles.is_empty())
+        && !ajustes.chat_usuarios.contains(&autor)
+        && !msg
+            .autor_roles
+            .iter()
+            .any(|r| ajustes.chat_roles.contains(r))
+    {
         return false;
     }
     if let Some(ultima) = ultima_canal_s {
@@ -850,6 +863,34 @@ mod tests {
         ] {
             assert_eq!(confirmacion_de(t), None, "{t}");
         }
+    }
+
+    #[test]
+    fn listas_de_usuarios_y_roles_filtran_respuestas_dirigidas_y_espontaneas() {
+        let mut a = ajustes();
+        a.chat_espontaneo.activo = true;
+        a.chat_espontaneo.palabras = vec!["hola".into()];
+        let mut m = mencion();
+        let comprobar = |a: &GuildSettings, m: &MensajeEntrante, esperado| {
+            assert_eq!(debe_responder(m, BOT, a, None, 100), esperado);
+            assert_eq!(
+                debe_responder_espontaneo(m, "hola", BOT, a, None, 100, &mut || 0),
+                esperado
+            );
+        };
+        comprobar(&a, &m, true);
+        a.chat_usuarios = vec!["1".into()];
+        comprobar(&a, &m, true);
+        m.autor_id = 2;
+        comprobar(&a, &m, false);
+        a.chat_usuarios.clear();
+        a.chat_roles = vec!["7".into()];
+        comprobar(&a, &m, false);
+        m.autor_roles = vec!["7".into()];
+        comprobar(&a, &m, true);
+        a.chat_usuarios = vec!["2".into()];
+        m.autor_roles.clear();
+        comprobar(&a, &m, true);
     }
 
     #[test]

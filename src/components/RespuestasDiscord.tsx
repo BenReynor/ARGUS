@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { useStore, useActiveGuildId, useShowNotification } from '../store/useStore';
-import { listarAgentesIa, getGuildSettings, saveGuildSettings, listChannels, listMembers, listarMemoriaChat, borrarMemoriaChat, borrarTodaMemoriaChat, olvidarConversacionChat } from '../api/tauri';
+import { listarAgentesIa, getGuildSettings, saveGuildSettings, listChannels, listMembers, listRoles, listarMemoriaChat, borrarMemoriaChat, borrarTodaMemoriaChat, olvidarConversacionChat } from '../api/tauri';
 import type { NotaMemoria } from '../api/tauri';
-import type { AgenteIa, Channel, GuildSettings, Member } from '../types';
+import type { AgenteIa, Channel, GuildSettings, Member, Role } from '../types';
 import { Avatar, Button, Cargando, EstadoVacio, ErrorPanel, Input, Select } from './ui';
 import { t } from '../i18n';
 import { AvisoPermisosBot } from './AvisoPermisosBot';
@@ -22,6 +22,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
 
   const [agentes, setAgentes] = useState<AgenteIa[] | null>(null);
   const [miembros, setMiembros] = useState<Member[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
   const [canales, setCanales] = useState<Channel[]>([]);
   const [ajustes, setAjustes] = useState<GuildSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +38,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
     setSucio(false);
     (async () => {
       try {
-        const [a, s, c, m] = await Promise.all([listarAgentesIa(), getGuildSettings(guildId), listChannels(guildId), listMembers(guildId).catch(() => [] as Member[])]);
+        const [a, s, c, m, r] = await Promise.all([listarAgentesIa(), getGuildSettings(guildId), listChannels(guildId), listMembers(guildId).catch(() => [] as Member[]), listRoles(guildId)]);
         if (!vigente) return;
         setAgentes(a);
         setContador(s.chat_respuestas_hoy);
@@ -45,6 +46,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
         // Discord son para conversar sin gastar (el desplegable mostraba opus).
         const agente = a.find((x) => x.agente === s.chat_agente);
         setAjustes(s.chat_modelo ? s : { ...s, chat_modelo: modeloMasBarato(s.chat_agente, agente?.modelos ?? []) });
+        setRoles(r);
         setMiembros(m.filter((x) => !x.bot));
         setCanales(c.filter((x) => TIPOS_TEXTO.includes(x.channel_type)).sort((x, y) => x.position - y.position));
       } catch (e) {
@@ -87,7 +89,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
     const lista = a?.modelos ?? [];
     cambiar({ chat_agente: nombre as GuildSettings['chat_agente'], chat_modelo: modeloMasBarato(nombre, lista) });
   };
-  const hayAutorizados = (ajustes.chat_ordenes_usuarios ?? []).length > 0;
+  const hayAutorizados = (ajustes.chat_ordenes_usuarios ?? []).length > 0 || (ajustes.chat_ordenes_roles ?? []).length > 0;
   const modelosOrdenes = agentes.find((a) => a.agente === ajustes.ordenes_agente)?.modelos ?? [];
   const cambiarAgenteOrdenes = (nombre: string) => {
     const lista = agentes.find((x) => x.agente === nombre)?.modelos ?? [];
@@ -207,11 +209,13 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
 
         <SelectorMiembros
           etiqueta={t('Reply only to')}
-          ayuda={t('None selected = the bot replies to everyone.')}
+          ayuda={t('No users or roles selected = the bot replies to everyone. Otherwise, either a user or a role must match.')}
           miembros={miembros}
           valor={ajustes.chat_usuarios ?? []}
           onChange={(ids) => cambiar({ chat_usuarios: ids })}
         />
+
+        <SelectorRoles etiqueta={t('Roles allowed to receive replies')} roles={roles} valor={ajustes.chat_roles ?? []} onChange={(ids) => cambiar({ chat_roles: ids })} />
 
         <div className="asistente__acciones">
           <Input
@@ -300,14 +304,15 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
             />
             <span>{t('Let authorized users give orders from Discord')}</span>
           </label>
-          {!hayAutorizados && <small>{t('Choose at least one authorized user below to turn orders on. Nobody else can give orders.')}</small>}
+          {!hayAutorizados && <small>{t('Choose at least one authorized user or role to turn orders on.')}</small>}
           <SelectorMiembros
             etiqueta={t('Users who can give orders')}
-            ayuda={t('Only these users can give orders. Empty = nobody.')}
+            ayuda={t('Users or roles can authorize orders. Both lists empty = nobody.')}
             miembros={miembros}
             valor={ajustes.chat_ordenes_usuarios ?? []}
-            onChange={(ids) => cambiar({ chat_ordenes_usuarios: ids, ...(ids.length === 0 ? { chat_ordenes: false } : {}) })}
+            onChange={(ids) => cambiar({ chat_ordenes_usuarios: ids, ...(ids.length === 0 && !(ajustes.chat_ordenes_roles ?? []).length ? { chat_ordenes: false } : {}) })}
           />
+          <SelectorRoles etiqueta={t('Roles that can give orders')} roles={roles} valor={ajustes.chat_ordenes_roles ?? []} onChange={(ids) => cambiar({ chat_ordenes_roles: ids, ...(ids.length === 0 && !(ajustes.chat_ordenes_usuarios ?? []).length ? { chat_ordenes: false } : {}) })} />
           <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-2)' }}>
             <input type="checkbox" role="switch" checked={ajustes.chat_ordenes_confirmar} onChange={(e) => cambiar({ chat_ordenes_confirmar: e.target.checked })} />
             <span>{t('Ask for confirmation before applying')}</span>
@@ -496,3 +501,12 @@ export function modeloMasBarato(agente: string, modelos: string[]): string {
     ?? modelos[0]
     ?? '';
 }
+
+const SelectorRoles: React.FC<{ etiqueta: string; roles: Role[]; valor: string[]; onChange: (ids: string[]) => void }> = ({ etiqueta, roles, valor, onChange }) => (
+  <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+    <legend>{etiqueta}</legend>
+    <div style={{ display: 'flex', flexDirection: 'column', maxHeight: 200, overflow: 'auto' }}>
+      {roles.map((rol) => <label key={rol.id}><input type="checkbox" checked={valor.includes(rol.id)} onChange={() => onChange(valor.includes(rol.id) ? valor.filter((id) => id !== rol.id) : [...valor, rol.id])} /> {rol.name}</label>)}
+    </div>
+  </fieldset>
+);

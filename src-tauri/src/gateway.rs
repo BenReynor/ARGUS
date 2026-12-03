@@ -66,6 +66,7 @@ pub fn entrada_de(
         msg: MensajeEntrante {
             autor_id: m.author.id.get(),
             autor_es_bot: m.author.bot,
+            autor_roles: roles_autor,
             canal_id: m.channel_id.get(),
             menciones: m.mentions.iter().map(|u| u.id.get()).collect(),
             responde_a_autor: m.referenced_message.as_ref().map(|r| r.author.id.get()),

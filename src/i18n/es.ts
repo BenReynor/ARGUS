@@ -3,6 +3,11 @@
 export const NOMBRE_ES = 'Español';
 
 export const es: Record<string, string> = {
+  'No users or roles selected = the bot replies to everyone. Otherwise, either a user or a role must match.': 'Sin usuarios ni roles seleccionados, el bot responde a todos. Si no, debe coincidir el usuario o uno de sus roles.',
+  'Roles allowed to receive replies': 'Roles que pueden recibir respuestas',
+  'Roles that can give orders': 'Roles que pueden dar órdenes',
+  'Choose at least one authorized user or role to turn orders on.': 'Elige al menos un usuario o rol autorizado para activar las órdenes.',
+  'Users or roles can authorize orders. Both lists empty = nobody.': 'Los usuarios o roles autorizan órdenes. Ambas listas vacías = nadie.',
   "No correction can be offered.": "No se puede ofrecer una corrección.",
   "Correction verified: the finding is no longer present.": "Corrección verificada: el hallazgo ya no aparece.",
   "Partial result: the correction or its verification could not be completed.": "Resultado parcial: no se pudo completar la corrección o su comprobación.",

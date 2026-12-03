@@ -663,7 +663,7 @@ impl Conversador {
             direct
         };
         if direct.starts_with("restore ")
-            && crate::db::ordenes_activas(ajustes, &e.msg.autor_id.to_string())
+            && crate::db::ordenes_activas(ajustes, &e.msg.autor_id.to_string(), &e.msg.autor_roles)
         {
             self.preparar_orden(&e, ajustes, TipoOrden::Estructura, &direct)
                 .await;
@@ -720,7 +720,11 @@ impl Conversador {
         let clave = (e.guild_id, e.msg.canal_id, e.msg.autor_id);
         let coste = { self.coord.costes.lock().unwrap().remove(&clave) };
         if let Some(respuesta) = coste {
-            let permitido = crate::db::ordenes_activas(ajustes, &e.msg.autor_id.to_string());
+            let permitido = crate::db::ordenes_activas(
+                ajustes,
+                &e.msg.autor_id.to_string(),
+                &e.msg.autor_roles,
+            );
             let _ = respuesta.send(accion == Confirmacion::Aplicar && permitido);
             return Some(Resultado::Respondido);
         }
@@ -871,7 +875,8 @@ impl Conversador {
             }
         }
         let previos = self.leer_previos(&canal, e.mensaje_id).await;
-        let autorizado = crate::db::ordenes_activas(ajustes, &e.msg.autor_id.to_string());
+        let autorizado =
+            crate::db::ordenes_activas(ajustes, &e.msg.autor_id.to_string(), &e.msg.autor_roles);
         let contexto = (self.ordenes.leer_contexto)(e.guild_id).await;
         let continua = ajustes.chat_sesion_continua && self.pool.is_some();
         let prompt = if ajustes.chat_personaje {
@@ -1278,7 +1283,7 @@ impl Conversador {
     /// descripciones `generar:`. Después sigue el flujo de confirmación normal.
     async fn desde_archivo(&self, e: &Entrada, ajustes: &GuildSettings, adjunto: &Adjunto) {
         let idioma = (self.ordenes.idioma)();
-        if !crate::db::ordenes_activas(ajustes, &e.msg.autor_id.to_string()) {
+        if !crate::db::ordenes_activas(ajustes, &e.msg.autor_id.to_string(), &e.msg.autor_roles) {
             let motivo = "You are not allowed to give orders from Discord";
             self.fallo_archivo(e, &idioma, motivo).await;
             return;
@@ -3480,7 +3485,11 @@ EOF"#;
                     descripcion: "aviso".into(),
                 }],
             };
-            assert!(crate::db::ordenes_activas(&ajustes_ordenes(false), "1"));
+            assert!(crate::db::ordenes_activas(
+                &ajustes_ordenes(false),
+                "1",
+                &[]
+            ));
             c.aplicar_propuesta(&entrada(1, true), propuesta, "en", &Parada::default())
                 .await;
             assert_eq!(aplicadas.lock().unwrap().len(), usize::from(permitido));
