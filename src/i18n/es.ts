@@ -507,6 +507,7 @@ export const es: Record<string, string> = {
 
   // Notification
   'Close notification': 'Cerrar notificación',
+  'Repeated {count} times': 'Repetida {count} veces',
 
   // EstadoVista
   'Pick a server in the left column to see its data.': 'Elige un servidor en la columna de la izquierda para ver sus datos.',

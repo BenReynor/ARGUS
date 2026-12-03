@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNotifications, useHideNotification, useStore } from '../store/useStore';
-import type { ToastItem, ToastType } from '../store/useStore';
+import { notificacionesVisibles, textoContador, type ToastItem, type ToastType } from '../notificaciones';
 import { t } from '../i18n';
 import { CheckCircle, AlertCircle, Info, AlertTriangle, X } from 'lucide-react';
 
@@ -21,12 +21,14 @@ const colors: Record<ToastType, string> = {
 };
 
 const Toast: React.FC<{ toast: ToastItem; onClose: (id: number) => void }> = ({ toast, onClose }) => {
+  // Una repetición agrupada (count sube) vuelve a contar el tiempo desde cero.
   useEffect(() => {
     const timer = setTimeout(() => onClose(toast.id), DURACION_MS[toast.type]);
     return () => clearTimeout(timer);
-  }, [toast.id, toast.type, onClose]);
+  }, [toast.id, toast.type, toast.count, onClose]);
 
   const Icon = icons[toast.type];
+  const contador = textoContador(toast);
   return (
     <div
       className={`toast toast-${toast.type}`}
@@ -35,6 +37,7 @@ const Toast: React.FC<{ toast: ToastItem; onClose: (id: number) => void }> = ({ 
     >
       <Icon size={18} className="toast__icono" />
       <span className="toast__texto">{toast.message}</span>
+      {contador && <span className="toast__contador" title={t('Repeated {count} times', { count: toast.count })}>{contador}</span>}
       {toast.operationId && toast.botId === useStore.getState().config.active_bot_id && <button onClick={() => { useStore.getState().openActivityOperation(toast.operationId!); onClose(toast.id); }}>{t('View operation')}</button>}
       <button className="icon-btn" aria-label={t('Close notification')} onClick={() => onClose(toast.id)}>
         <X size={14} />
@@ -51,7 +54,7 @@ export const Notification: React.FC = () => {
 
   return (
     <div className="toasts" aria-live="polite">
-      {notifications.map((n) => (
+      {notificacionesVisibles(notifications).map((n) => (
         <Toast key={n.id} toast={n} onClose={hideNotification} />
       ))}
     </div>
