@@ -386,6 +386,19 @@ pub async fn fetch_guild_member(
     guild_id: &str,
     user_id: &str,
 ) -> Result<crate::state::Member, String> {
+    buscar_miembro(token, base_url, guild_id, user_id, false)
+        .await?
+        .ok_or_else(|| "Member not found".to_string())
+}
+
+/// Para operaciones por ID que también son válidas si el usuario no pertenece al servidor.
+pub(crate) async fn buscar_miembro(
+    token: &str,
+    base_url: Option<&str>,
+    guild_id: &str,
+    user_id: &str,
+    admitir_ausente: bool,
+) -> Result<Option<crate::state::Member>, String> {
     let gid = parse_guild_id(guild_id)?;
     let uid = user_id
         .parse::<u64>()
@@ -393,14 +406,28 @@ pub async fn fetch_guild_member(
         .and_then(twilight_model::id::Id::new_checked)
         .ok_or_else(|| "Invalid user ID".to_string())?;
     let client = build_client(token, base_url);
-    let miembro = client
-        .guild_member(gid, uid)
-        .await
-        .map_err(traducir_error)?
+    let respuesta = match client.guild_member(gid, uid).await {
+        Ok(respuesta) => respuesta,
+        Err(error) => {
+            if let ErrorType::Response { status, body, .. } = error.kind() {
+                if admitir_ausente
+                    && status.get() == 404
+                    && serde_json::from_slice::<serde_json::Value>(body)
+                        .ok()
+                        .and_then(|v| v["code"].as_u64())
+                        == Some(10007)
+                {
+                    return Ok(None);
+                }
+            }
+            return Err(traducir_error(error));
+        }
+    };
+    let miembro = respuesta
         .model()
         .await
         .map_err(|e| format!("Invalid response from Discord: {e}"))?;
-    Ok(convertir_miembro(miembro))
+    Ok(Some(convertir_miembro(miembro)))
 }
 
 /// Longitud máxima de un mensaje de Discord (caracteres).
