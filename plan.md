@@ -866,7 +866,7 @@ Origen: revisión de las 60 capturas de `scripts/e2e-capturas.mjs` (2026-12-03).
   criterio: `scripts/e2e-mock.mjs` simula `worker_messages_get`, `mcp_worker_deploy_setting`, `command_library_state` y `card_forums_get` con datos de ejemplo coherentes; `node scripts/e2e-capturas.mjs` en `es` termina sin ninguna línea «comando invoke sin simular»; un test comprueba que todo comando que la interfaz invoca (`src/api/tauri.ts`) tiene simulación en el mock. Lo no especificado NO es motivo de rechazo.
   peso: ligero
 
-- [ ] Botones de roles según los permisos del bot y sin acciones imposibles en @everyone
+- [x] Botones de roles según los permisos del bot y sin acciones imposibles en @everyone
   criterio: en Roles, si el bot no tiene «Gestionar roles», «Crear rol» y los botones de editar, borrar, subir, bajar y duplicar se muestran desactivados con un tooltip que dice el permiso que falta; el rol @everyone no muestra borrar, subir ni bajar (Discord no lo permite); tests de componente de ambos casos. Lo no especificado NO es motivo de rechazo.
   peso: normal
 
