@@ -153,3 +153,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El gate falló antes de pasar: [GATE] ✗ [rust] cargo test falló; [GATE] ✗ rust: 03_test_rust.py falló
 - Causa: [GATE] ✗ [rust] cargo test falló thread 'tests_canales::timeout_al_crear_detecta_canal_reflejado_tarde' (3178009) panicked at src/tests_canales.rs:98:5: thread 'tests_canales::timeout_al_crear_busca_sin_repetir_post' (3178008) panicked at src/tests_canales.rs:50:5: ---- tests_canales::timeout_al_crear_detecta_canal_reflejado_tarde stdout ---- ---- tests_canales::timeout_al_crear_busca_sin_repetir_post stdout ---- [GATE] juez: agente=claude (MODELO_JUEZ no aplica a claude)
 - Prevención: Evita exactamente ese fallo y compruébalo con `.dedalo/estado/gate --solo 03_test_rust.py` antes de terminar (03_test_rust.py).
+
+## 2026-12-03 01:06 — Tarea bloqueada: Las consultas no revelan canales restringidos
+- Síntoma: El agente no cumplió el criterio tras 2 intentos.
+- Causa: gate_fail en la iteración 2: [GATE] ✗ juez: criterio NO cumplido (CONSULTA[canales] deja de funcionar en hilos porque la búsqueda del canal de respuesta falla.) [GATE] ⏱ 01_fmt_rust.py: 2.1 s [GATE] ⏱ 01_package_node.py: 0.0 s [GATE] ⏱ 02_check_rust.py: 2.3 s [GATE] ⏱ 02_lint_node.py: 0.1 s [GATE] ⏱ 03_test_node.py: 7.1 s [GATE] ⏱ 03_test_rust.py: 29.5 s [GATE] ⏱ 04_tsc_node.py: 6.2 s [GATE] ⏱ 90_i18n.py: 0.3 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.sh: 42.3 s [GATE] ⏱ 99_custom.sh: 15.7 s
+- Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
