@@ -838,7 +838,7 @@ Origen: feedback del usuario (el bot pidió una captura para listar categorías 
   criterio: depende de «Consultas de solo lectura desde el chat»; el resultado de `CONSULTA[canales]` solo incluye canales que el autor puede ver y que también puede ver todo el que ve el canal donde se responde (con los overwrites de canal y categoría aplicados a @everyone y a los roles; un canal visible para @everyone en el canal de respuesta implica listar solo canales visibles para @everyone); si se omitió algo, la respuesta dice que la lista es parcial sin nombrar lo omitido; las funciones de visibilidad son puras y con tests: en un canal público no aparecen los nombres de canales de staff; en un canal de staff sí aparecen. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 
-- [ ] Las órdenes respetan los permisos reales del autor
+- [x] Las órdenes respetan los permisos reales del autor
   criterio: además de `ordenes_activas` (interruptor «Ejecutar» y lista de autores), antes de aplicar una propuesta pedida desde Discord ARGUS comprueba con los permisos efectivos del autor en Discord (roles + overwrites del canal destino) que puede hacer cada acción: `enviar_mensaje`/`avisar`/`crear_encuesta` exigen ver el canal y enviar mensajes en él; crear o editar canales y categorías exige gestionar canales; roles exige gestionar roles; moderación exige el permiso de Discord correspondiente; el dueño y Administrador pueden todo; si falta un permiso no se aplica nada y se responde qué permiso falta y en qué canal. Tests: autor en la lista sin permiso de enviar en #anuncios → propuesta rechazada con el motivo y sin llamada a Discord; con permiso → se aplica. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 
