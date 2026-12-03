@@ -874,7 +874,7 @@ Origen: revisión de las 60 capturas de `scripts/e2e-capturas.mjs` (2026-12-03).
   criterio: cuando una carga de datos de una sección falla (p. ej. en Funciones añadidas), se muestra un componente de aviso de error con estilo del tema, texto traducido al idioma de la interfaz (el detalle técnico en un desplegable) y un botón «Reintentar», en vez de una línea de texto plano; se reutiliza en todas las secciones que hoy muestran el error en crudo; test de componente del aviso y del reintento. Lo no especificado NO es motivo de rechazo.
   peso: normal
 
-- [ ] Notificaciones sin duplicados que no tapan la página
+- [x] Notificaciones sin duplicados que no tapan la página
   criterio: dos notificaciones con el mismo texto y tipo seguidas se agrupan en una con contador («×4»); las notificaciones de error de una sección se descartan al cambiar de sección; como mucho 3 visibles a la vez; tests de la cola de notificaciones. Lo no especificado NO es motivo de rechazo.
   peso: normal
 
