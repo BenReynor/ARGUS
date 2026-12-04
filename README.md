@@ -185,6 +185,19 @@ the build log are in `~/.local/share/argus-app/`.
 To try local changes, build with `npm run tauri build -- --no-bundle` and run
 `scripts/abrir-argus.sh --local`; this opens this checkout’s release binaries.
 
+#### Release binary sizes
+
+Measured on Linux x86-64 with Rust 1.99.0 using
+`cargo build --release --manifest-path src-tauri/Cargo.toml`. Both builds used
+the same source and frontend assets. The first used Cargo's default release
+profile, and the second used `strip = true`, `lto = true` and `codegen-units = 1`.
+Sizes are the file lengths reported by `stat -c '%s'` in `src-tauri/target/release/`.
+
+| Executable | Before (bytes) | After (bytes) |
+| --- | ---: | ---: |
+| `argus` | 61,555,816 | 32,986,864 |
+| `argus-mcp` | 25,814,704 | 13,300,272 |
+
 ## Getting started
 
 1. **Create your bot** in the [Discord Developer Portal](https://discord.com/developers/applications):

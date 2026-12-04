@@ -902,19 +902,19 @@ Origen: revisión de las 60 capturas de `scripts/e2e-capturas.mjs` (2026-12-03).
 
 Origen: medición del 2026-12-03 (binario `argus` 91 MB, `argus-mcp` 34 MB; `mcp.rs` 8.600 líneas, `responder.rs` 4.900, `commands.rs` 4.100). Ninguna tarea cambia el comportamiento: los tests existentes siguen pasando sin tocarlos (salvo rutas de `use`). Lo no especificado NO es motivo de rechazo.
 
-- [ ] Perfil de compilación final más pequeño
+- [x] Perfil de compilación final más pequeño
   criterio: `src-tauri/Cargo.toml` tiene `[profile.release]` con `strip = true`, `lto = true`, `codegen-units = 1` y `panic` sin cambiar; el README (sección de compilación) anota el tamaño del binario antes y después medido con `cargo build --release`; `cargo test` y el build pasan. Lo no especificado NO es motivo de rechazo.
   peso: ligero
 
-- [ ] mcp.rs dividido en módulos por área
+- [x] mcp.rs dividido en módulos por área
   criterio: `src-tauri/src/mcp.rs` se reparte en un módulo `mcp/` con archivos por área (por ejemplo lectura, canales y roles, mensajes, moderación, servidor, propuestas, parámetros y registro de herramientas), ninguno de más de 1.500 líneas; mismas herramientas con los mismos nombres, descripciones y parámetros (un test compara la lista de herramientas y sus esquemas antes/después); sin cambios de lógica. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 
-- [ ] responder.rs dividido en módulos
+- [x] responder.rs dividido en módulos
   criterio: `src-tauri/src/responder.rs` se reparte en un módulo `responder/` (por ejemplo cola y coordinación, chat y consultas, órdenes y propuestas, mensajes y menciones), ninguno de más de 1.500 líneas, aprovechando el `responder/` que ya existe; sin cambios de lógica; todos los tests pasan. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 
-- [ ] commands.rs dividido en módulos
+- [x] commands.rs dividido en módulos
   criterio: `src-tauri/src/commands.rs` se reparte en un módulo `commands/` por área (bots y ajustes, servidor, worker y conectores, snapshots, etc.), ninguno de más de 1.500 líneas; los comandos Tauri mantienen nombre y firma (`lib.rs` los sigue registrando igual) y `scripts/comprobar-invoke.mjs` pasa; sin cambios de lógica. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 

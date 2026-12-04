@@ -1,5 +1,4 @@
-//! Prueba de humo: lanza `argus-mcp`, hace `initialize` + `tools/list` por stdio
-//! y comprueba que aparecen las tres herramientas.
+//! Comprueba el catálogo MCP completo y una llamada a `estado` por stdio.
 
 // El inyector de llavero falso solo existe en binarios de desarrollo.
 #![cfg(debug_assertions)]
@@ -8,7 +7,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
 #[test]
-fn argus_mcp_lista_las_tres_herramientas_por_stdio() {
+fn argus_mcp_conserva_el_catalogo_anterior_por_stdio() {
     let dir = std::env::temp_dir().join(format!("argus-mcp-humo-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut hijo = Command::new(env!("CARGO_BIN_EXE_argus-mcp"))
@@ -50,22 +49,23 @@ fn argus_mcp_lista_las_tres_herramientas_por_stdio() {
 
     enviar(serde_json::json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}));
     let lista = leer_respuesta(2);
-    let nombres: Vec<&str> = lista["result"]["tools"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|t| t["name"].as_str().unwrap())
-        .collect();
-    for n in [
-        "estado",
-        "listar_servidores",
-        "elegir_servidor",
-        "listar_snapshots",
-        "crear_snapshot",
-        "comparar_snapshot",
-        "info_restauracion",
-    ] {
-        assert!(nombres.contains(&n), "falta {n} en {nombres:?}");
+    let mut actual = lista["result"]["tools"].as_array().unwrap().clone();
+    actual.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+
+    // Respuesta de tools/list del binario compilado desde 362a71f, antes de mover mcp.rs.
+    let anterior: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("fixtures/mcp_herramientas_antes.json")).unwrap();
+    assert_eq!(
+        actual.len(),
+        anterior.len(),
+        "cambió el número de herramientas"
+    );
+    for (actual, anterior) in actual.iter().zip(&anterior) {
+        assert_eq!(
+            actual, anterior,
+            "cambió la herramienta {}",
+            anterior["name"]
+        );
     }
 
     // Sin bot activo la herramienta responde con el aviso, sin caerse.

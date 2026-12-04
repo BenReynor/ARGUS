@@ -83,7 +83,17 @@ async fn fake_discord_already_stopped_makes_no_request() {
 fn app_only_not_registered_with_mcp_orders_or_ai() {
     // Contrato: el módulo privado solo tiene un punto de entrada en Tauri.
     for source in [
-        include_str!("../mcp.rs"),
+        include_str!("../mcp/mod.rs"),
+        include_str!("../mcp/canales_roles.rs"),
+        include_str!("../mcp/contexto.rs"),
+        include_str!("../mcp/herramientas.rs"),
+        include_str!("../mcp/lectura.rs"),
+        include_str!("../mcp/mensajes.rs"),
+        include_str!("../mcp/moderacion_servidor.rs"),
+        include_str!("../mcp/parametros.rs"),
+        include_str!("../mcp/propuestas.rs"),
+        include_str!("../mcp/registro.rs"),
+        include_str!("../mcp/utilidades.rs"),
         include_str!("../chat.rs"),
         include_str!("../asistente.rs"),
         include_str!("../propuesta.rs"),
