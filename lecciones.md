@@ -178,3 +178,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El agente no cumplió el criterio tras 2 intentos.
 - Causa: gate_fail en la iteración 1: [GATE] ✗ juez: criterio NO cumplido (No existe sección Funciones añadidas con pestañas ni fila de estado del Worker en src; tampoco test de componente) [GATE] ⏱ 01_fmt_rust.py: 1.0 s [GATE] ⏱ 01_package_node.py: 0.0 s [GATE] ⏱ 02_check_rust.py: 0.6 s [GATE] ⏱ 02_lint_node.py: 0.0 s [GATE] ⏱ 03_test_node.py: 14.7 s [GATE] ⏱ 03_test_rust.py: 16.4 s [GATE] ⏱ 04_tsc_node.py: 3.9 s [GATE] ⏱ 90_i18n.py: 0.2 s [GATE] juez: agente=claude (MODELO_JUEZ no aplica a claude) [GATE] ⏱ 98_criterio.sh: 38.0 s [GATE] ⏱ 99_custom.sh: 8.4 s
 - Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
+
+## 2026-12-03 21:55 — Corregida en reintento: Perfil de compilación final más pequeño
+- Síntoma: El gate falló antes de pasar: [GATE] ✗ juez: criterio NO cumplido (El README no anota el tamaño del binario antes y después medido con cargo build --release.); [GATE] ✗ criterio: 98_criterio.sh falló
+- Causa: [GATE] ✗ juez: criterio NO cumplido (El README no anota el tamaño del binario antes y después medido con cargo build --release.) [GATE] ⏱ 01_fmt_rust.py: 0.7 s [GATE] ⏱ 01_package_node.py: 0.0 s [GATE] ⏱ 02_check_rust.py: 0.6 s [GATE] ⏱ 02_lint_node.py: 0.0 s [GATE] ⏱ 03_test_node.py: 15.8 s [GATE] ⏱ 03_test_rust.py: 17.6 s [GATE] ⏱ 04_tsc_node.py: 4.0 s [GATE] ⏱ 90_i18n.py: 0.2 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.sh: 9.9 s [GATE] ⏱ 99_custom.sh: 8.5 s
+- Prevención: Evita exactamente ese fallo y compruébalo con `.dedalo/estado/gate --solo 98_criterio.sh` antes de terminar (98_criterio.sh).

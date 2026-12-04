@@ -902,7 +902,7 @@ Origen: revisión de las 60 capturas de `scripts/e2e-capturas.mjs` (2026-12-03).
 
 Origen: medición del 2026-12-03 (binario `argus` 91 MB, `argus-mcp` 34 MB; `mcp.rs` 8.600 líneas, `responder.rs` 4.900, `commands.rs` 4.100). Ninguna tarea cambia el comportamiento: los tests existentes siguen pasando sin tocarlos (salvo rutas de `use`). Lo no especificado NO es motivo de rechazo.
 
-- [ ] Perfil de compilación final más pequeño
+- [x] Perfil de compilación final más pequeño
   criterio: `src-tauri/Cargo.toml` tiene `[profile.release]` con `strip = true`, `lto = true`, `codegen-units = 1` y `panic` sin cambiar; el README (sección de compilación) anota el tamaño del binario antes y después medido con `cargo build --release`; `cargo test` y el build pasan. Lo no especificado NO es motivo de rechazo.
   peso: ligero
 
