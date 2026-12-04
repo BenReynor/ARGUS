@@ -910,7 +910,7 @@ Origen: medición del 2026-12-03 (binario `argus` 91 MB, `argus-mcp` 34 MB; `mcp
   criterio: `src-tauri/src/mcp.rs` se reparte en un módulo `mcp/` con archivos por área (por ejemplo lectura, canales y roles, mensajes, moderación, servidor, propuestas, parámetros y registro de herramientas), ninguno de más de 1.500 líneas; mismas herramientas con los mismos nombres, descripciones y parámetros (un test compara la lista de herramientas y sus esquemas antes/después); sin cambios de lógica. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 
-- [ ] responder.rs dividido en módulos
+- [x] responder.rs dividido en módulos
   criterio: `src-tauri/src/responder.rs` se reparte en un módulo `responder/` (por ejemplo cola y coordinación, chat y consultas, órdenes y propuestas, mensajes y menciones), ninguno de más de 1.500 líneas, aprovechando el `responder/` que ya existe; sin cambios de lógica; todos los tests pasan. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 
