@@ -894,7 +894,7 @@ Origen: revisión de las 60 capturas de `scripts/e2e-capturas.mjs` (2026-12-03).
   criterio: en Funciones añadidas las pestañas (Roles con botones, Comandos personalizados, Tickets, Ubicaciones) quedan visibles arriba de la sección; el estado del Worker (conector, desplegado, URL de interacciones, última comprobación) se muestra como una fila de estados con su etiqueta, no como lista con viñetas; las acciones Desplegar/Republicar/Desactivar siguen igual; test de componente. Lo no especificado NO es motivo de rechazo.
   peso: normal
 
-- [ ] Roles: columna con los permisos clave
+- [x] Roles: columna con los permisos clave
   criterio: en la tabla de Roles la columna «Tipo» se sustituye por los permisos clave del rol (por ejemplo Administrador, Gestionar canales, Moderar, Gestionar roles; como mucho 3 y «+N»), con el detalle completo en el tooltip; sin permisos clave dice «Sin permisos especiales»; test de componente. Lo no especificado NO es motivo de rechazo.
   peso: ligero
 
