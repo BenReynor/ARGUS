@@ -890,7 +890,7 @@ Origen: revisión de las 60 capturas de `scripts/e2e-capturas.mjs` (2026-12-03).
   criterio: los avisos que solo informan (p. ej. «El bot solo responde mientras ARGUS está abierto…» en Respuestas en Discord) usan el estilo informativo del tema, no el de error; el estilo de error queda solo para errores; se revisa que no haya otros avisos informativos con estilo de error en la app. Lo no especificado NO es motivo de rechazo.
   peso: ligero
 
-- [ ] Funciones añadidas: pestañas arriba y estado del Worker en una fila
+- [B] Funciones añadidas: pestañas arriba y estado del Worker en una fila
   criterio: en Funciones añadidas las pestañas (Roles con botones, Comandos personalizados, Tickets, Ubicaciones) quedan visibles arriba de la sección; el estado del Worker (conector, desplegado, URL de interacciones, última comprobación) se muestra como una fila de estados con su etiqueta, no como lista con viñetas; las acciones Desplegar/Republicar/Desactivar siguen igual; test de componente. Lo no especificado NO es motivo de rechazo.
   peso: normal
 
