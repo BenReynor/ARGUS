@@ -906,7 +906,7 @@ Origen: medición del 2026-12-03 (binario `argus` 91 MB, `argus-mcp` 34 MB; `mcp
   criterio: `src-tauri/Cargo.toml` tiene `[profile.release]` con `strip = true`, `lto = true`, `codegen-units = 1` y `panic` sin cambiar; el README (sección de compilación) anota el tamaño del binario antes y después medido con `cargo build --release`; `cargo test` y el build pasan. Lo no especificado NO es motivo de rechazo.
   peso: ligero
 
-- [ ] mcp.rs dividido en módulos por área
+- [x] mcp.rs dividido en módulos por área
   criterio: `src-tauri/src/mcp.rs` se reparte en un módulo `mcp/` con archivos por área (por ejemplo lectura, canales y roles, mensajes, moderación, servidor, propuestas, parámetros y registro de herramientas), ninguno de más de 1.500 líneas; mismas herramientas con los mismos nombres, descripciones y parámetros (un test compara la lista de herramientas y sus esquemas antes/después); sin cambios de lógica. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 
