@@ -50,6 +50,10 @@ jobs:
       - name: Frontend
         run: npm run build
 
+      # El test de la rejilla de Auditoría abre la app en un Chromium real.
+      - name: Chromium para los tests del navegador
+        run: npx playwright-core install chromium-headless-shell
+
       - name: Tests del frontend (sin red)
         run: npm test
 
