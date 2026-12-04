@@ -30,7 +30,7 @@ function buscarChromium() {
   for (const d of readdirSync(base)) {
     if (!/^chromium(_headless_shell)?-\d+$/.test(d)) continue;
     for (const sub of readdirSync(join(base, d))) {
-      for (const bin of ['chrome', 'headless_shell', 'chrome-headless-shell']) {
+      for (const bin of ['chrome', 'headless_shell', 'chrome-headless-shell', 'chrome.exe', 'headless_shell.exe', 'chrome-headless-shell.exe']) {
         const ruta = join(base, d, sub, bin);
         if (existsSync(ruta)) candidatos.push(ruta);
       }
