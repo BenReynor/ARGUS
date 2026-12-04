@@ -161,6 +161,11 @@
 .rol-aviso { display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0; padding: var(--sp-3); background: var(--surface-2); border: var(--border-w) solid var(--border); border-radius: var(--radius); color: var(--text-2); font-size: var(--fs-sm); }
 .rol-aviso svg { flex: none; margin-top: 2px; }
 .rol-acciones { white-space: nowrap; text-align: right; }
+.rol-claves { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; cursor: help; }
+.rol-claves--vacio { color: var(--text-3); font-size: var(--fs-sm); }
+.rol-clave { padding: 1px var(--sp-2); border: var(--border-w) solid var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; }
+.rol-clave--admin { border-color: var(--warning); color: var(--text); }
+.rol-clave--mas { color: var(--text-3); }
 .rol-form { display: flex; flex-direction: column; gap: var(--sp-3); }
 .rol-form__fila { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .rol-form__color { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-sm); color: var(--text-2); }

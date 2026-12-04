@@ -1401,4 +1401,11 @@ export const es: Record<string, string> = {
   "Bot": "Bot",
   "Granted": "Concedido",
   "Missing": "Falta",
+  "Key permissions": "Permisos clave",
+  "No special permissions": "Sin permisos especiales",
+  "Administrator": "Administrador",
+  "Moderate": "Moderar",
+  "Administrator: every permission, ignoring channel overwrites": "Administrador: todos los permisos, sin importar los permisos de canal",
+  "{count} other permissions": "{count} permisos más",
+  "{count} more": "{count} más",
 };

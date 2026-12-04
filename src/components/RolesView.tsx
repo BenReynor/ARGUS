@@ -2,10 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { useServerMap, useShowNotification, useConfig, useGuildPanel, motivoPermisoAusente } from '../store/useStore';
 import { accionesRol, estadoCrearRol } from '../rolesAcciones';
 import { ArrowDown, ArrowUp, Copy, CopyPlus, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { Badge, Button, ConfirmarPeligroso, Dialogo, EstadoVacio, Input } from './ui';
+import { Button, ConfirmarPeligroso, Dialogo, EstadoVacio, Input } from './ui';
 import { EstadoVista, BuscadorVista, CabeceraVista, colorHex } from './EstadoVista';
 import { t, idiomaActual } from '../i18n';
 import { nombrePermiso, nombrePermisoApi, GRUPOS_PERMISOS } from '../i18n/permisos';
+import { PermisosClaveRol } from './PermisosClaveRol';
 import { createRole, updateRole, deleteRole, reorderRoles } from '../api/tauri';
 import type { Role } from '../types';
 
@@ -279,7 +280,7 @@ export const RolesView: React.FC = () => {
                 <tr>
                   <th scope="col">{t('Role')}</th>
                   <th scope="col" className="num" title={t('Position in the hierarchy')}>{t('Pos.')}</th>
-                  <th scope="col">{t('Type')}</th>
+                  <th scope="col">{t('Key permissions')}</th>
                   <th scope="col" className="num">{t('Members')}</th>
                   <th scope="col"><span className="vista__solo-lector">{t('Actions')}</span></th>
                 </tr>
@@ -316,7 +317,7 @@ export const RolesView: React.FC = () => {
                         </div>
                       </td>
                       <td className="num">{role.position}</td>
-                      <td><Badge tono={perms.admin ? 'peligro' : 'neutro'}>{perms.admin ? nombrePermisoApi('Administrator', BIT_ADMIN, idiomaActual()) : t('Permissions')}</Badge></td>
+                      <td><PermisosClaveRol permisos={role.permissions} /></td>
                       <td className="num">{contarMiembros(role.id).toLocaleString()}</td>
                       <td className="rol-acciones">
                         {acc.subir.visible && (
