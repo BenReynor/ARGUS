@@ -914,7 +914,7 @@ Origen: medición del 2026-12-03 (binario `argus` 91 MB, `argus-mcp` 34 MB; `mcp
   criterio: `src-tauri/src/responder.rs` se reparte en un módulo `responder/` (por ejemplo cola y coordinación, chat y consultas, órdenes y propuestas, mensajes y menciones), ninguno de más de 1.500 líneas, aprovechando el `responder/` que ya existe; sin cambios de lógica; todos los tests pasan. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 
-- [ ] commands.rs dividido en módulos
+- [x] commands.rs dividido en módulos
   criterio: `src-tauri/src/commands.rs` se reparte en un módulo `commands/` por área (bots y ajustes, servidor, worker y conectores, snapshots, etc.), ninguno de más de 1.500 líneas; los comandos Tauri mantienen nombre y firma (`lib.rs` los sigue registrando igual) y `scripts/comprobar-invoke.mjs` pasa; sin cambios de lógica. Lo no especificado NO es motivo de rechazo.
   peso: pesado
 
