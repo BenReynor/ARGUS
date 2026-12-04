@@ -6,6 +6,11 @@ edition = "2021"
 # Hay dos binarios (la app y argus-mcp): `tauri build` necesita saber cuál es la app.
 default-run = "argus"
 
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+
 [lib]
 name = "argus_lib"
 path = "src/lib.rs"
