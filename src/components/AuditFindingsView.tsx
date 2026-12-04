@@ -159,10 +159,10 @@ export const AuditFindingsView: React.FC = () => {
         <Button disabled={busy || correction.validacion.errores.length > 0} onClick={() => void approve()}>{t('Approve and apply')}</Button>{' '}
         <Button variante="secundario" disabled={busy} onClick={() => setCorrection(null)}>{t('Discard')}</Button>
       </Card>}
-      {groups.length ? groups.map(g => <section key={`${g.kind}:${g.key}`} className="audit-grupo">
+      {groups.length ? <div className="audit-grupos">{groups.map(g => <section key={`${g.kind}:${g.key}`} className={`audit-grupo${g.findings.length > 1 ? ' audit-grupo--varios' : ''}`}>
         <h3 className="audit-grupo__titulo">{g.kind === 'role' ? `${t('Role')}: ${roleName(g.key)}` : g.kind === 'channel' ? `${t('Channel')}: ${channelName(g.key)}` : t('Other findings')}</h3>
         <div className="audit-grupo__lista">{g.findings.map(renderFinding)}</div>
-      </section>) : <EstadoVacio titulo={t('No findings match these filters')} />}
+      </section>)}</div> : <EstadoVacio titulo={t('No findings match these filters')} />}
     </>}
   </div>;
 };

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { appMassKick, type MassKickStatus } from '../api/tauri';
-import { Button, Card, Dialogo, Input } from './ui';
+import { Button, Card, Dialogo, ErrorPanel, Input } from './ui';
 import { t } from '../i18n';
 
 export const MassKick: React.FC<{ botId: string; guildId: string }> = ({ botId, guildId }) => {
@@ -13,6 +13,8 @@ export const MassKick: React.FC<{ botId: string; guildId: string }> = ({ botId, 
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const recargar = useRef<() => void>(() => {});
   const alive = useRef(true);
   const lock = useRef(false);
   const running = busy || status?.phase === 'running' || status?.phase === 'preparing';
@@ -22,10 +24,11 @@ export const MassKick: React.FC<{ botId: string; guildId: string }> = ({ botId, 
     const refresh = async () => {
       if (pending) return;
       pending = true;
-      try { const s = await appMassKick(botId, guildId, { op: 'status' }); if (alive.current) setStatus(s); }
-      catch (e) { if (alive.current) setError(String(e)); }
+      try { const s = await appMassKick(botId, guildId, { op: 'status' }); if (alive.current) { setStatus(s); setErrorCarga(null); } }
+      catch (e) { if (alive.current) setErrorCarga(String(e)); }
       finally { pending = false; }
     };
+    recargar.current = () => { void refresh(); };
     void refresh();
     const timer = window.setInterval(refresh, 700);
     return () => { alive.current = false; window.clearInterval(timer); };
@@ -74,6 +77,7 @@ export const MassKick: React.FC<{ botId: string; guildId: string }> = ({ botId, 
     <div className="ajustes__fila">
       <Button variante="peligro" disabled={running || !identityKey || !code.trim()} onClick={prepare}>{t('Review member removal')}</Button>
     </div>
+    {errorCarga !== null && <ErrorPanel titulo={t('Could not read the member removal status')} mensaje={errorCarga} onReintentar={() => recargar.current()} />}
     {(error || status?.error) && <p role="alert">{error || status?.error}</p>}
     {status && <>
       <p role="status" aria-live="polite">{t('{done} of {total}', { done: status.done ?? 0, total: status.total ?? 0 })} · {({ verification: t('Verification required'), preparing: t('Preparing'), ready: t('Ready'), running: t('Running'), stopped: t('Stopped'), completed: t('Completed'), failed: t('Failed') })[status.phase]}</p>

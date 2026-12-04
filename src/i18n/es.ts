@@ -507,6 +507,7 @@ export const es: Record<string, string> = {
 
   // Notification
   'Close notification': 'Cerrar notificación',
+  'Repeated {count} times': 'Repetida {count} veces',
 
   // EstadoVista
   'Pick a server in the left column to see its data.': 'Elige un servidor en la columna de la izquierda para ver sus datos.',
@@ -519,6 +520,12 @@ export const es: Record<string, string> = {
   'Loading': 'Cargando',
   'Something went wrong': 'Algo salió mal',
   'Retry': 'Reintentar',
+  'Could not load this section': 'No se pudo cargar esta sección',
+  'Check the connection and the bot permissions, then try again.': 'Comprueba la conexión y los permisos del bot y vuelve a intentarlo.',
+  'Could not load the backup schedule': 'No se pudo cargar la programación de copias',
+  'Could not load the destruction alerts': 'No se pudieron cargar las alertas de destrucción',
+  'Could not read the service status': 'No se pudo leer el estado del servicio',
+  'Could not read the member removal status': 'No se pudo leer el estado de la expulsión de miembros',
   'Delete': 'Borrar',
   'Cancel': 'Cancelar',
   'Type «{nombre}» to confirm': 'Escribe «{nombre}» para confirmar',
@@ -833,6 +840,11 @@ export const es: Record<string, string> = {
   'Enter a name for the role': 'Escribe un nombre para el rol',
   'Role updated': 'Rol actualizado',
   'Role created': 'Rol creado',
+  'Duplicate role': 'Duplicar rol',
+  'Duplicate {name}': 'Duplicar {name}',
+  '{name} (copy)': '{name} (copia)',
+  'Role “{name}” duplicated': 'Rol «{name}» duplicado',
+  'Could not duplicate the role': 'No se pudo duplicar el rol',
   'Could not save the role': 'No se pudo guardar el rol',
   'Edit role “{name}”': 'Editar rol «{name}»',
   'Create role': 'Crear rol',
@@ -1386,4 +1398,14 @@ export const es: Record<string, string> = {
   "Latest operations": "Últimas operaciones",
   "No operations yet.": "Aún no hay operaciones.",
   "Open activity": "Abrir Actividad",
+  "Bot": "Bot",
+  "Granted": "Concedido",
+  "Missing": "Falta",
+  "Key permissions": "Permisos clave",
+  "No special permissions": "Sin permisos especiales",
+  "Administrator": "Administrador",
+  "Moderate": "Moderar",
+  "Administrator: every permission, ignoring channel overwrites": "Administrador: todos los permisos, sin importar los permisos de canal",
+  "{count} other permissions": "{count} permisos más",
+  "{count} more": "{count} más",
 };

@@ -12,6 +12,10 @@
 .dash__fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .dash__permiso { display: flex; align-items: baseline; gap: var(--sp-2); }
 .dash__permiso-nota { color: var(--text-3); font-size: var(--fs-sm); }
+.dash__permiso-estado { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-sm); font-weight: var(--fw-bold); align-self: center; }
+.dash__permiso-icono { flex-shrink: 0; }
+.dash__permiso--concedido .dash__permiso-estado { color: var(--success); }
+.dash__permiso--falta .dash__permiso-estado { color: var(--warning); }
 .dash__sync { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
 .dash__progreso { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); }
 .dash__progreso progress { width: 100%; }

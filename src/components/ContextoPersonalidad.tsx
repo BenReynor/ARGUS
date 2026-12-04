@@ -27,6 +27,7 @@ export const ContextoPersonalidad: React.FC = () => {
   const [limite, setLimite] = useState(1500);
   const [estadoCtx, setEstadoCtx] = useState<Estado>('idle');
   const [estadoPers, setEstadoPers] = useState<Estado>('idle');
+  const [recarga, setRecarga] = useState(0);
 
   const tCtx = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tPers = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -94,7 +95,7 @@ export const ContextoPersonalidad: React.FC = () => {
     })();
     return () => { vigente = false; vaciar(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [guildId]);
+  }, [guildId, recarga]);
 
   const cambiarContexto = (texto: string) => {
     setContexto(texto);
@@ -137,7 +138,7 @@ export const ContextoPersonalidad: React.FC = () => {
   if (!guildId) {
     return <EstadoVacio titulo={t('No server selected')} descripcion={t('Pick a server in the left column to edit its context and personality.')} />;
   }
-  if (error) return <ErrorPanel mensaje={error} />;
+  if (error) return <ErrorPanel titulo={t('Could not load the context and personality')} mensaje={error} onReintentar={() => setRecarga((n) => n + 1)} />;
   if (cargando) return <Cargando lineas={4} />;
 
   return (

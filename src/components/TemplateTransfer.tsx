@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Search, Upload } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
-import { Badge, Button, Card, EstadoVacio, Input } from './ui';
+import { Badge, Button, Card, ErrorPanel, EstadoVacio, Input } from './ui';
 import { filterTemplates, readTemplateFile, splitTags } from '../templateLibrary';
 import { t } from '../i18n';
 
@@ -20,13 +20,17 @@ export function TemplateTransfer() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [errorPlantillas, setErrorPlantillas] = useState<string | null>(null);
+  const [errorServidores, setErrorServidores] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Template | null>(null);
-  const refresh = async () => setItems(await invoke<Template[]>('list_templates'));
-  useEffect(() => { refresh().catch(() => setError(t('Could not load templates.'))); }, []);
+  const refresh = async () => { setItems(await invoke<Template[]>('list_templates')); setErrorPlantillas(null); };
+  const cargarPlantillas = () => { setErrorPlantillas(null); refresh().catch(e => setErrorPlantillas(String(e))); };
+  useEffect(cargarPlantillas, []);
   const selectTarget = async (id: string) => {
     setSelected(id); setTarget(null); setGuildId(''); setError('');
-    try { setGuilds(await invoke<Guild[]>('list_guilds')); } catch { setError(t('Could not load servers.')); }
+    setErrorServidores(null);
+    try { setGuilds(await invoke<Guild[]>('list_guilds')); } catch (e) { setErrorServidores(String(e)); }
   };
   const previewTarget = async () => {
     setBusy(true); setTarget(null); setError('');
@@ -90,6 +94,8 @@ export function TemplateTransfer() {
     finally { setBusy(false); }
   };
   return <Card><h3>{t('Template library')}</h3><p>{t('Import and export portable templates.')}</p>
+    {errorPlantillas !== null && <ErrorPanel titulo={t('Could not load templates.')} mensaje={errorPlantillas} onReintentar={cargarPlantillas} />}
+    {errorServidores !== null && <ErrorPanel titulo={t('Could not load servers.')} mensaje={errorServidores} onReintentar={() => void selectTarget(selected)} />}
     {error && <p role="alert">{error}</p>}
     <label className="vista__buscar plantillas__buscar">
       <Search size={16} aria-hidden="true" />

@@ -1,6 +1,9 @@
 import React from 'react';
 import { t } from '../../i18n';
+import { AvisoError, type AvisoErrorProps } from './AvisoError';
 import './ui.css';
+
+export { AvisoError, type AvisoErrorProps };
 
 type Variante = 'primario' | 'secundario' | 'peligro' | 'ghost';
 type Tamano = 'sm' | 'md' | 'lg';
@@ -110,13 +113,8 @@ export const Cargando: React.FC<{ lineas?: number }> = ({ lineas = 3 }) => (
   </div>
 );
 
-export const ErrorPanel: React.FC<{ mensaje: string; onReintentar?: () => void }> = ({ mensaje, onReintentar }) => (
-  <div className="ui-estado ui-estado--error" role="alert">
-    <span className="ui-estado__titulo">{t('Something went wrong')}</span>
-    <span>{mensaje}</span>
-    {onReintentar && <Button variante="secundario" onClick={onReintentar}>{t('Retry')}</Button>}
-  </div>
-);
+/** Aviso de error de carga de una sección (texto traducido, detalle técnico plegado y «Reintentar»). */
+export const ErrorPanel: React.FC<AvisoErrorProps> = (props) => <AvisoError {...props} />;
 
 const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 

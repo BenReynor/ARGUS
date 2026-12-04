@@ -38,8 +38,15 @@
 .asistente__error { color: var(--danger); overflow-wrap: anywhere; }
 .asistente__aviso {
   display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3);
-  border: var(--border-w) solid var(--danger); border-radius: var(--radius); color: var(--text);
+  border: var(--border-w) solid var(--info); border-radius: var(--radius); color: var(--text);
 }
+/* Tonos: informativo (por defecto), advertencia y error. El rojo solo para errores. */
+.asistente__aviso > svg { flex-shrink: 0; }
+.asistente__aviso--info > svg { color: var(--info); }
+.asistente__aviso--advertencia { border-color: var(--warning); }
+.asistente__aviso--advertencia > svg { color: var(--warning); }
+.asistente__aviso--error { border-color: var(--danger); }
+.asistente__aviso--error > svg { color: var(--danger); }
 
 .asistente__cambios { display: flex; flex-direction: column; gap: var(--sp-2); border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); padding: var(--sp-3); }
 .asistente__cambios h4, .asistente__cambios p { margin: 0; }

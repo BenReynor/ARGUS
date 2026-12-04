@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useServerMap, useShowNotification, useConfig, useGuildPanel, motivoPermisoAusente } from '../store/useStore';
-import { ArrowDown, ArrowUp, Copy, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { Badge, Button, ConfirmarPeligroso, Dialogo, EstadoVacio, Input } from './ui';
+import { accionesRol, estadoCrearRol } from '../rolesAcciones';
+import { ArrowDown, ArrowUp, Copy, CopyPlus, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Button, ConfirmarPeligroso, Dialogo, EstadoVacio, Input } from './ui';
 import { EstadoVista, BuscadorVista, CabeceraVista, colorHex } from './EstadoVista';
 import { t, idiomaActual } from '../i18n';
 import { nombrePermiso, nombrePermisoApi, GRUPOS_PERMISOS } from '../i18n/permisos';
+import { PermisosClaveRol } from './PermisosClaveRol';
 import { createRole, updateRole, deleteRole, reorderRoles } from '../api/tauri';
 import type { Role } from '../types';
 
@@ -166,6 +168,7 @@ export const RolesView: React.FC = () => {
   const [editando, setEditando] = useState<Role | 'nuevo' | null>(null);
   const [borrando, setBorrando] = useState<Role | null>(null);
   const [moviendo, setMoviendo] = useState(false);
+  const [duplicando, setDuplicando] = useState(false);
 
   // Posición del rol más alto del bot: desde ahí hacia arriba, los roles quedan bloqueados.
   const topeBot = useMemo(() => {
@@ -219,6 +222,28 @@ export const RolesView: React.FC = () => {
     }
   };
 
+  const crear = estadoCrearRol(motivoGestion, !!guildId);
+
+  // Duplicar crea un rol nuevo con el mismo color, opciones y permisos.
+  const duplicar = async (rol: Role) => {
+    if (!guildId) return;
+    setDuplicando(true);
+    try {
+      await createRole(guildId, {
+        name: t('{name} (copy)', { name: rol.name }).slice(0, 100),
+        color: rol.color,
+        hoist: rol.hoist,
+        mentionable: rol.mentionable,
+        permissions: rol.permissions || '0',
+      });
+      showNotification(t('Role “{name}” duplicated', { name: rol.name }), 'success');
+    } catch (e) {
+      showNotification(typeof e === 'string' ? e : t('Could not duplicate the role'), 'error');
+    } finally {
+      setDuplicando(false);
+    }
+  };
+
   const borrar = async () => {
     if (!guildId || !borrando) return;
     try {
@@ -234,7 +259,7 @@ export const RolesView: React.FC = () => {
     <div className="vista roles-view">
       <CabeceraVista titulo={t('Roles')} cuenta={total}>
         <BuscadorVista valor={search} onCambio={setSearch} placeholder={t('Search roles…')} icono={<Search size={16} />} />
-        <Button disabled={!!motivoGestion || !guildId} title={motivoGestion ?? undefined} onClick={() => setEditando('nuevo')}>
+        <Button disabled={crear.desactivado} title={crear.motivo ?? undefined} onClick={() => setEditando('nuevo')}>
           <Plus size={14} /> {t('Create role')}
         </Button>
       </CabeceraVista>
@@ -255,7 +280,7 @@ export const RolesView: React.FC = () => {
                 <tr>
                   <th scope="col">{t('Role')}</th>
                   <th scope="col" className="num" title={t('Position in the hierarchy')}>{t('Pos.')}</th>
-                  <th scope="col">{t('Type')}</th>
+                  <th scope="col">{t('Key permissions')}</th>
                   <th scope="col" className="num">{t('Members')}</th>
                   <th scope="col"><span className="vista__solo-lector">{t('Actions')}</span></th>
                 </tr>
@@ -264,10 +289,18 @@ export const RolesView: React.FC = () => {
                 {roles.map((role) => {
                   const perms = resumenPermisos(role.permissions);
                   const cerrado = bloqueado(role);
-                  const motivo = motivoGestion ?? (cerrado ? jerarquia : null);
-                  const ordenable = !esEveryone(role) && !motivo && !search && !moviendo;
                   const sobre = roles[roles.indexOf(role) - 1];
                   const bajo = roles[roles.indexOf(role) + 1];
+                  const vecino = (r: Role | undefined) => (r ? { bloqueado: bloqueado(r), esEveryone: esEveryone(r) } : null);
+                  const acc = accionesRol({
+                    esEveryone: esEveryone(role),
+                    motivoGestion,
+                    motivoJerarquia: cerrado ? jerarquia : null,
+                    motivoBusqueda: search ? t('Clear the search to reorder') : null,
+                    moviendo,
+                    sobre: vecino(sobre),
+                    bajo: vecino(bajo),
+                  });
                   return (
                     <tr key={role.id}>
                       <td>
@@ -284,17 +317,25 @@ export const RolesView: React.FC = () => {
                         </div>
                       </td>
                       <td className="num">{role.position}</td>
-                      <td><Badge tono={perms.admin ? 'peligro' : 'neutro'}>{perms.admin ? nombrePermisoApi('Administrator', BIT_ADMIN, idiomaActual()) : t('Permissions')}</Badge></td>
+                      <td><PermisosClaveRol permisos={role.permissions} /></td>
                       <td className="num">{contarMiembros(role.id).toLocaleString()}</td>
                       <td className="rol-acciones">
-                        <Button variante="ghost" tamano="sm" title={motivo ?? (search ? t('Clear the search to reorder') : t('Move up'))} aria-label={t('Move up {name}', { name: role.name })}
-                          disabled={!ordenable || !sobre || bloqueado(sobre)} onClick={() => { void mover(role, 1); }}><ArrowUp size={12} /></Button>
-                        <Button variante="ghost" tamano="sm" title={motivo ?? (search ? t('Clear the search to reorder') : t('Move down'))} aria-label={t('Move down {name}', { name: role.name })}
-                          disabled={!ordenable || !bajo || esEveryone(bajo)} onClick={() => { void mover(role, -1); }}><ArrowDown size={12} /></Button>
-                        <Button variante="ghost" tamano="sm" title={motivo ?? t('Edit role')} aria-label={t('Edit {name}', { name: role.name })}
-                          disabled={!!motivo} onClick={() => setEditando(role)}><Pencil size={12} /></Button>
-                        <Button variante="ghost" tamano="sm" title={motivo ?? (esEveryone(role) ? t('@everyone cannot be deleted') : t('Delete role'))} aria-label={t('Delete {name}', { name: role.name })}
-                          disabled={!!motivo || esEveryone(role)} onClick={() => setBorrando(role)}><Trash2 size={12} /></Button>
+                        {acc.subir.visible && (
+                          <Button variante="ghost" tamano="sm" title={acc.subir.motivo ?? t('Move up')} aria-label={t('Move up {name}', { name: role.name })}
+                            disabled={acc.subir.desactivado} onClick={() => { void mover(role, 1); }}><ArrowUp size={12} /></Button>
+                        )}
+                        {acc.bajar.visible && (
+                          <Button variante="ghost" tamano="sm" title={acc.bajar.motivo ?? t('Move down')} aria-label={t('Move down {name}', { name: role.name })}
+                            disabled={acc.bajar.desactivado} onClick={() => { void mover(role, -1); }}><ArrowDown size={12} /></Button>
+                        )}
+                        <Button variante="ghost" tamano="sm" title={acc.editar.motivo ?? t('Edit role')} aria-label={t('Edit {name}', { name: role.name })}
+                          disabled={acc.editar.desactivado} onClick={() => setEditando(role)}><Pencil size={12} /></Button>
+                        <Button variante="ghost" tamano="sm" title={acc.duplicar.motivo ?? t('Duplicate role')} aria-label={t('Duplicate {name}', { name: role.name })}
+                          disabled={acc.duplicar.desactivado || duplicando} onClick={() => { void duplicar(role); }}><CopyPlus size={12} /></Button>
+                        {acc.borrar.visible && (
+                          <Button variante="ghost" tamano="sm" title={acc.borrar.motivo ?? t('Delete role')} aria-label={t('Delete {name}', { name: role.name })}
+                            disabled={acc.borrar.desactivado} onClick={() => setBorrando(role)}><Trash2 size={12} /></Button>
+                        )}
                         <Button variante="ghost" tamano="sm" title={t('Copy ID')} aria-label={t('Copy ID of {name}', { name: role.name })} onClick={() => copyId(role.id)}>
                           <Copy size={12} />
                         </Button>

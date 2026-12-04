@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { backupWindowPreferences, backupSchedule, exportConfiguration, previewConfiguration, importConfiguration, type BackupPreview, type BackupSchedule } from '../api/tauri';
 import { t } from '../i18n';
-import { Button, Card, Dialogo, Input, Select } from './ui';
+import { Button, Card, Dialogo, ErrorPanel, Input, Select } from './ui';
 import { useUiSettings, useShowNotification } from '../store/useStore';
 
 export const BackupSettings: React.FC = () => {
@@ -16,9 +16,12 @@ export const BackupSettings: React.FC = () => {
   const [preview, setPreview] = useState<BackupPreview | null>(null);
   const [replace, setReplace] = useState(false);
   const [schedule, setSchedule] = useState<BackupSchedule | null>(null);
-  useEffect(() => {
-    backupSchedule().then(setSchedule).catch(e => setError(String(e)));
-  }, [notify]);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const cargarProgramacion = () => {
+    setErrorCarga(null);
+    backupSchedule().then(setSchedule).catch(e => setErrorCarga(String(e)));
+  };
+  useEffect(cargarProgramacion, [notify]);
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true); setError('');
@@ -75,6 +78,7 @@ export const BackupSettings: React.FC = () => {
     <p>{t('Includes bots, server personality, context, replies, orders, plans, templates and preferences.')}</p>
     <label className="ajustes__interruptor"><input type="checkbox" checked={schedule?.enabled ?? false} disabled={busy || !schedule} onChange={changeSchedule} /><span>{t('Daily automatic backup')}<small>{t('While ARGUS is open, keeps the last 7 daily backups in the data folder. Uses the password and conversation option selected when enabled.')}</small></span></label>
     {schedule && <p>{t('Backup folder: {path}', { path: schedule.folder })}</p>}
+    {errorCarga !== null && <ErrorPanel titulo={t('Could not load the backup schedule')} mensaje={errorCarga} onReintentar={cargarProgramacion} />}
     {busy && <p role="status">{t('Processing backup…')}</p>}
     {error && <p role="alert" className="ajustes__aviso">{error}</p>}
     <Dialogo abierto={preview !== null} titulo={t('Confirm configuration import')} onCerrar={() => { if (!busy) setPreview(null); }}

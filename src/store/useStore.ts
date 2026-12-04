@@ -4,6 +4,7 @@ import { setIdioma, t, idiomaActual } from '../i18n';
 import { nombrePermiso } from '../i18n/permisos';
 import { recuentoMiembros, type RecuentoMiembros } from '../miembros';
 import { guildInfo, saveConfig as guardarConfigBackend, botPermissions, getGuildSettings, refreshServerMap as cargarMapaRest, setActiveGuild as fijarGuildBackend } from '../api/tauri';
+import { agregarNotificacion, quitarNotificacion, descartarErroresDeOtraSeccion, type ToastItem, type ToastType } from '../notificaciones';
 import type { GuildSettings, Config, UiSettings, BotStatus, ServerMap, Channel, Member, Role, Guild } from '../types';
 
 /** Datos del servidor activo y permisos del bot en él. */
@@ -33,12 +34,10 @@ export const motivoPermisoAusente = (permissions: string[] | null, requerido: st
     ? t('The bot does not have the “{permission}” permission on this server', { permission: nombrePermiso(requerido, idiomaActual()) })
     : null;
 
-export type ToastType = 'info' | 'success' | 'error' | 'warning';
-export interface ToastItem { id: number; message: string; type: ToastType; operationId?: string; botId?: string }
+export type { ToastType, ToastItem } from '../notificaciones';
 export interface LogEntry { ts: string; texto: string }
 
 let siguienteToast = 1;
-const MAX_TOASTS = 5;
 
 interface AppState {
   // Panel del servidor activo
@@ -273,9 +272,11 @@ export const useStore = create<AppState>()(
 
       // UI state
       activeTab: 'dashboard',
-      setActiveTab: (tab) => set({ activeTab: tab, manualVista: 'manual' }),
+      setActiveTab: (tab) =>
+        set((state) => ({ activeTab: tab, manualVista: 'manual', notifications: descartarErroresDeOtraSeccion(state.notifications, tab) })),
       manualVista: 'manual',
-      openManual: (vista) => set({ manualVista: vista, activeTab: 'manual' }),
+      openManual: (vista) =>
+        set((state) => ({ manualVista: vista, activeTab: 'manual', notifications: descartarErroresDeOtraSeccion(state.notifications, 'manual') })),
       selectedChannel: null,
       setSelectedChannel: (channel) => set({ selectedChannel: channel }),
       selectedMember: null,
@@ -289,12 +290,13 @@ export const useStore = create<AppState>()(
       // Notifications
       notifications: [],
       activityOperationId: null,
-      openActivityOperation: (id) => set({ activeTab: 'activity', activityOperationId: id }),
+      openActivityOperation: (id) =>
+        set((state) => ({ activeTab: 'activity', activityOperationId: id, notifications: descartarErroresDeOtraSeccion(state.notifications, 'activity') })),
       showNotification: (message, type, operationId, botId) =>
         set((state) => ({
-          notifications: [...state.notifications, { id: siguienteToast++, message, type, operationId, botId }].slice(-MAX_TOASTS),
+          notifications: agregarNotificacion(state.notifications, { message, type, operationId, botId, section: state.activeTab }, siguienteToast++),
         })),
-      hideNotification: (id) => set((state) => ({ notifications: state.notifications.filter((n) => n.id !== id) })),
+      hideNotification: (id) => set((state) => ({ notifications: quitarNotificacion(state.notifications, id) })),
 
       // Loading
       isLoading: false,

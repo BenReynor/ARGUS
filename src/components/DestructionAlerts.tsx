@@ -4,7 +4,7 @@ import { listen } from '@tauri-apps/api/event';
 import { useStore } from '../store/useStore';
 import { serverSnapshots, type ServerSnapshotItem } from '../api/tauri';
 import { SnapshotRestore } from './SnapshotRestore';
-import { Button, Card } from './ui';
+import { Button, Card, ErrorPanel } from './ui';
 import { t } from '../i18n';
 
 type Alert = { bot_id: string; guild_id: string; snapshot_id: string; count: number; actors: string[]; detail: string[]; created_at: string };
@@ -15,15 +15,18 @@ export const DestructionAlerts: React.FC = () => {
   const [restore, setRestore] = useState<ServerSnapshotItem | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const recargar = useRef<() => void>(() => {});
   const scope = `${bot}:${guild}`;
   const currentScope = useRef(scope);
   currentScope.current = scope;
   useEffect(() => {
     let alive = true;
-    setAlerts([]); setRestore(null); setError(''); setBusy(false);
+    setAlerts([]); setRestore(null); setError(''); setErrorCarga(null); setBusy(false);
     if (!bot || !guild) return;
-    const reload = () => invoke<Alert[]>('destruction_alerts').then(a => { if (alive) setAlerts(a); }).catch(e => { if (alive) setError(String(e)); });
+    const reload = () => invoke<Alert[]>('destruction_alerts').then(a => { if (alive) { setAlerts(a); setErrorCarga(null); } }).catch(e => { if (alive) setErrorCarga(String(e)); });
     // Suscribirse antes de leer para no perder una alerta entre ambas operaciones.
+    recargar.current = () => { void reload(); };
     const subscription = listen<Alert>('destruction-alert', e => {
       if (e.payload.bot_id === bot && e.payload.guild_id === guild) void reload();
     });
@@ -54,6 +57,7 @@ export const DestructionAlerts: React.FC = () => {
         </div>)}
       </details>
     </Card>}
+    {errorCarga !== null && <ErrorPanel titulo={t('Could not load the destruction alerts')} mensaje={errorCarga} onReintentar={() => recargar.current()} />}
     {error && <p role="alert">{error}</p>}
     {restore && bot && guild && <SnapshotRestore key={`${bot}:${guild}:${restore.id}`} botId={bot} guildId={guild} snapshot={restore} onClose={() => setRestore(null)} />}
   </>;

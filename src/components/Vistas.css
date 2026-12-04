@@ -106,6 +106,10 @@
 }
 .toast__icono { color: var(--toast-color); flex: none; margin-top: 1px; }
 .toast__texto { flex: 1; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.toast__contador {
+  flex: none; font-size: var(--fs-xs, 0.75rem); font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--toast-color); border: var(--border-w) solid var(--toast-color); border-radius: var(--radius); padding: 0 var(--sp-1, 4px);
+}
 
 /* Ajustes */
 .ajustes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); padding: var(--sp-4); }
@@ -157,12 +161,17 @@
 .rol-aviso { display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0; padding: var(--sp-3); background: var(--surface-2); border: var(--border-w) solid var(--border); border-radius: var(--radius); color: var(--text-2); font-size: var(--fs-sm); }
 .rol-aviso svg { flex: none; margin-top: 2px; }
 .rol-acciones { white-space: nowrap; text-align: right; }
+.rol-claves { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; cursor: help; }
+.rol-claves--vacio { color: var(--text-3); font-size: var(--fs-sm); }
+.rol-clave { padding: 1px var(--sp-2); border: var(--border-w) solid var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; }
+.rol-clave--admin { border-color: var(--warning); color: var(--text); }
+.rol-clave--mas { color: var(--text-3); }
 .rol-form { display: flex; flex-direction: column; gap: var(--sp-3); }
 .rol-form__fila { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .rol-form__color { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-sm); color: var(--text-2); }
 .rol-form__color input { width: 48px; height: var(--control-h); padding: 0; background: var(--surface); border: var(--border-w) solid var(--border-strong); border-radius: var(--radius); cursor: pointer; }
 .rol-form__color input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.rol-form__admin { padding: var(--sp-2) var(--sp-3); border: var(--border-w) solid var(--danger); border-radius: var(--radius); }
+.rol-form__admin { padding: var(--sp-2) var(--sp-3); border: var(--border-w) solid var(--warning); border-radius: var(--radius); }
 .rol-form__permisos { display: flex; flex-direction: column; gap: var(--sp-3); max-height: 40vh; overflow-y: auto; padding-right: var(--sp-2); }
 .rol-form__grupo { margin: 0; padding: var(--sp-2) var(--sp-3); border: var(--border-w) solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; gap: var(--sp-1); }
 .rol-form__grupo legend { padding: 0 var(--sp-2); font-weight: var(--fw-bold); color: var(--text-2); font-size: var(--fs-sm); }
@@ -246,9 +255,13 @@
 .audit-findings__filters { align-items: flex-end; }
 .audit-resumen__fila { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
 .audit-resumen .ui-badge, .audit-card .ui-badge { display: inline-flex; align-items: center; gap: var(--sp-1); }
-.audit-grupo { display: grid; gap: var(--sp-2); }
+/* Los grupos se reparten en una rejilla adaptable: varios por fila en pantallas anchas,
+   uno en estrechas. Un grupo con varios hallazgos ocupa toda la fila y reparte sus tarjetas. */
+.audit-grupos { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+.audit-grupo { display: grid; gap: var(--sp-2); min-width: 0; }
+.audit-grupo--varios { grid-column: 1 / -1; }
 .audit-grupo__titulo { margin: 0; font-size: var(--fs-md, 1rem); }
-.audit-grupo__lista { display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.audit-grupo__lista { display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
 .audit-card__top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-2); }
 .audit-card__titulo { margin: 0; font-size: var(--fs-sm); }
 .audit-card__texto { margin: var(--sp-1) 0; color: var(--text-2, inherit); font-size: var(--fs-sm); }

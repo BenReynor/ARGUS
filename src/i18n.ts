@@ -1,4 +1,4 @@
-import { es, NOMBRE_ES } from './i18n/es';
+import { es, NOMBRE_ES } from './i18n/es.ts';
 
 export type Idioma = 'en' | 'es';
 

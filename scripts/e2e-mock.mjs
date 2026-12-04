@@ -2,8 +2,9 @@
 // ni tokens. Se inyecta en la página antes de que cargue la app. Todo comando
 // invoke que no esté aquí se anota en window.__e2eSinSimular y el recorrido falla.
 
-/** Se serializa y ejecuta dentro de la página: no puede usar variables de fuera. */
-function backendSimulado(idioma) {
+/** Se serializa y ejecuta dentro de la página: no puede usar variables de fuera.
+ * Se exporta para que tests/e2eMock.test.ts compruebe qué comandos simula. */
+export function backendSimulado(idioma) {
   const ahora = new Date('2026-11-20T12:00:00Z').getTime();
   const iso = (dias) => new Date(ahora - dias * 86400000).toISOString();
 
@@ -27,7 +28,7 @@ function backendSimulado(idioma) {
   const canales = [...cats];
   const nombres = [
     ['rules', 0, 1], ['announcements', 5, 1], ['welcome', 0, 1], ['general', 0, 2], ['off-topic', 0, 2], ['art', 0, 2], ['gaming', 0, 2],
-    ['General Voice', 2, 3], ['Music', 2, 3], ['Gaming Voice', 2, 3], ['mod-chat', 0, 4], ['logs', 0, 4],
+    ['General Voice', 2, 3], ['Music', 2, 3], ['Gaming Voice', 2, 3], ['mod-chat', 0, 4], ['logs', 0, 4], ['characters', 15, 2],
   ];
   nombres.forEach(([name, tipo, cat], i) => canales.push({
     id: `5000000000000000${String(i + 1).padStart(2, '0')}`, name, channel_type: tipo, parent_id: `40000000000000000${cat}`, position: i, topic: tipo === 0 ? `Talk about ${name}` : null,
@@ -96,6 +97,40 @@ function backendSimulado(idioma) {
   ];
   const diagnostico = (nombre, estado) => ({ id: nombre, title: nombre, status: estado, explanation: 'Everything looks fine.', next_step: null, duration_ms: 12 });
 
+  // Funciones añadidas (Worker de interacciones): textos, biblioteca de comandos y fichas en foros.
+  const es = idioma === 'es';
+  const textosWorker = [
+    ['role_added', es ? 'Te he dado el rol {rol}.' : 'You now have the {rol} role.', ['rol'], ['rol']],
+    ['role_removed', es ? 'Te he quitado el rol {rol}.' : 'The {rol} role was removed.', ['rol'], ['rol']],
+    ['ticket_opened', es ? 'Ticket abierto en {canal}, {usuario}.' : 'Ticket opened in {canal}, {usuario}.', ['canal', 'usuario'], ['canal']],
+    ['missing_permission', es ? 'No tienes permiso para usar esto.' : 'You do not have permission to use this.', [], []],
+  ];
+  const mensajesWorker = {
+    location_staff_permission: '8192', choice: 'app', language: es ? 'es' : 'en',
+    messages: textosWorker.map(([key, texto, variables, required], i) => ({
+      key, default_text: texto, custom: i === 1 ? (es ? 'Rol {rol} retirado.' : 'Removed {rol}.') : null, variables, required, max: 2000,
+    })),
+  };
+  let mcpDespliegaWorker = false;
+  const responder = (contenido) => ({ type: 'reply', kind: 'text', content: contenido, title: '', description: '', color: null, visibility: 'private' });
+  const bibliotecaComandos = {
+    library: [
+      { command: { name: 'rules', description: es ? 'Muestra las normas' : 'Show the server rules', options: [], required_role: null, default_permissions: null,
+        steps: [responder(es ? 'Lee {canal} antes de escribir.' : 'Read {canal} before posting.')] }, names: { roles: {}, channels: {}, panels: {} }, portable: true },
+      { command: { name: 'helper', description: es ? 'Da o quita el rol Helper' : 'Give or remove the Helper role', options: [], required_role: roles[1].id, default_permissions: null,
+        steps: [{ type: 'role', action: 'toggle', role_id: roles[3].id, target: 'author', option: null }, responder(es ? 'Hecho, {usuario}.' : 'Done, {usuario}.')] },
+        names: { roles: { [roles[1].id]: roles[1].name, [roles[3].id]: roles[3].name }, channels: {}, panels: {} }, portable: false },
+    ],
+    unlocked: ['helper'], disabled: [],
+  };
+  const foro = canales.find((c) => c.channel_type === 15);
+  const fichas = {
+    forums: [{ channel_id: foro.id, reader_roles: [roles[6].id], writer_roles: [roles[4].id, roles[1].id], statuses: es ? ['Borrador', 'Aprobada', 'Archivada'] : ['Draft', 'Approved', 'Archived'] }],
+    applied: [foro.id],
+  };
+  const resumenAplicado = (total = 1) => ({ operation_id: 'op-demo', operation_status: 'verified', total, hechas: total, fallidas: 0, omitidas: 0, canceladas: 0, resultados: [] });
+  const plantilla = { id: 'tpl-1', name: 'Community starter', description: 'Categories, channels and roles for a small community', created_at: iso(3), updated_at: iso(1), data: '{}' };
+
   const sinSimular = (window.__e2eSinSimular = []);
   const vacio = () => null;
   const ok = () => 'OK';
@@ -122,6 +157,58 @@ function backendSimulado(idioma) {
     skill_destino: () => ({ path: '/home/demo/.claude/skills/argus', exists: false }),
     connector_states: () => [], backup_schedule: () => ({ enabled: false, conversations: false, folder: '' }),
     servicio_estado: () => ({ enabled: false, running: false, autostart: false, detail: null }), diagnostico_servicio: () => [diagnostico('service', 'verified')],
+    // Escrituras y acciones: la demo no cambia nada; devuelven una respuesta válida.
+    send_message: ok, send_dm: ok, add_role: ok, remove_role: ok, timeout_member: ok, kick_member: ok, ban_member: ok, unban_member: ok, set_nickname: ok,
+    create_channel: (a) => ({ ...canales[4], id: '500000000000000099', ...(a.datos || {}) }), update_channel: (a) => ({ ...(canales.find((c) => c.id === a.channelId) || canales[4]), ...(a.datos || {}) }),
+    delete_channel: ok, create_role: (a) => ({ ...roles[6], id: '300000000000000099', ...(a.datos || {}) }),
+    update_role: (a) => ({ ...(roles.find((r) => r.id === a.roleId) || roles[6]), ...(a.datos || {}) }), delete_role: ok, reorder_roles: ok,
+    set_channel_permission: ok, delete_channel_permission: ok, get_member_info: (a) => miembros.find((m) => m.user_id === a.userId) || miembros[0],
+    add_bot: () => ({ bot, guilds: [guild, guild2] }), update_bot: ok, set_active_bot: () => BOT, delete_bot: ok, instalar_skill: ok,
+    connect_connector: vacio, disconnect_connector: () => true, update_guild_discord: (a) => a.settings,
+    delete_message: ok, edit_message: ok, bulk_delete_messages: ok, pin_message: ok, unpin_message: ok, delete_invite: ok, delete_webhook: ok,
+    create_invite: (a) => ({ code: 'demo123', url: 'https://discord.gg/demo123', channel_id: a.channelId, channel_name: 'general', inviter: 'Demo Bot', uses: 0, max_uses: a.maxUses ?? 0, max_age: a.maxAge ?? 0, expires_at: null }),
+    create_webhook: (a) => ({ id: '900000000000000001', name: a.name || 'Demo hook', channel_id: a.channelId, url: null }),
+    // Asistente IA y memoria del chat en Discord.
+    enviar_al_asistente: vacio, cancelar_asistente: vacio, aplicar_propuesta: (a) => resumenAplicado(a.propuesta?.acciones?.length || 1),
+    construir_desde_plan: () => ({ propuesta: { resumen: 'Demo plan', acciones: [] }, validacion: { errores: [], avisos: [] }, desde_estructura: 5, descripciones_ia: 0, texto_libre: 0, avisos: [] }),
+    comparar_plan: () => ({ lineas: [], anadidas: 0, quitadas: 0, avisos: [] }),
+    listar_memoria_chat: () => [{ user_id: miembros[1].user_id, nota: es ? 'Prefiere respuestas cortas.' : 'Prefers short answers.', updated_at: iso(2) }],
+    borrar_memoria_chat: vacio, borrar_toda_memoria_chat: vacio, olvidar_conversacion_chat: vacio,
+    preparar_lectura_moderacion: (a) => ({ limite: a.limite ?? 50, canales: 8, peticiones: 8, requiere_confirmacion: false }),
+    // Copias de configuración y snapshots.
+    export_configuration: vacio, import_configuration: vacio,
+    preview_configuration: () => ({ id: 'cfg-1', created_at: iso(1), conversations: false, counts: { bots: 1, guilds: 2 }, bots: ['Demo Bot'] }),
+    apply_snapshot_restore: () => resumenAplicado(3), stop_snapshot_restore: vacio,
+    // Plantillas, auditoría y servicio (invoke directos desde componentes).
+    crear_plantilla_desde_plan: () => plantilla, crear_plantilla_desde_snapshot: () => plantilla, proponer_plantilla: vacio,
+    preview_template_file: () => ({ name: plantilla.name, name_exists: false, roles: 3, categories: 2, channels: 5 }), import_template_file: () => plantilla,
+    preview_template_target: () => ({ roles: 3, categories: 2, channels: 5, conflicts: [] }), export_template_file: () => '{}', save_template: () => plantilla, delete_template: vacio,
+    prepare_audit_correction: vacio, cancelar_diagnostico_discord: vacio,
+    set_service_enabled: vacio, servicio_set_autoarranque: vacio, servicio_iniciar: vacio, servicio_detener: vacio,
+    // Funciones añadidas: Worker de interacciones, paneles, comandos, fichas y ubicaciones.
+    worker_messages_get: () => mensajesWorker,
+    worker_messages_set: (a) => {
+      if (a.language) mensajesWorker.choice = a.language;
+      for (const m of mensajesWorker.messages) if (a.changes && m.key in a.changes) m.custom = a.changes[m.key];
+      if (a.locationStaffPermission) mensajesWorker.location_staff_permission = a.locationStaffPermission;
+      return mensajesWorker;
+    },
+    mcp_worker_deploy_setting: (a) => { if (typeof a.enabled === 'boolean') mcpDespliegaWorker = a.enabled; return mcpDespliegaWorker; },
+    command_library_state: () => bibliotecaComandos,
+    command_library_add: (a) => bibliotecaComandos.library.find((e) => e.command.name === a.name) || bibliotecaComandos.library[0],
+    command_library_delete: vacio, command_library_unlock: vacio,
+    command_library_copy: (a) => ({ command: (bibliotecaComandos.library.find((e) => e.command.name === a.name) || bibliotecaComandos.library[0]).command, missing: [], saved: true }),
+    card_forums_get: () => fichas, card_forums_save: (a) => ({ ...fichas, forums: a.forums || fichas.forums }), card_forums_apply: () => fichas,
+    worker_diagnose: () => [{ name: 'Cloudflare', status: 'correct', explanation: es ? 'La cuenta responde.' : 'The account responds.' }],
+    worker_proposal: () => ({ steps: [es ? 'Publicar el Worker' : 'Publish the Worker'], warnings: [], url_needs_approval: true }),
+    worker_action: () => ({ worker_url: 'https://argus-demo.workers.dev', commands_registered: 2, url_set: true, legacy_removed: false }),
+    added_features_get: vacio, added_features_set: vacio, mcp_added_features_get: () => false, mcp_added_features_set: vacio,
+    role_panels_list: () => [], role_panels_save: (a) => a.panel, role_panels_check: () => [], role_panels_publish: vacio, role_panels_retire: vacio, role_panels_delete: vacio, role_panels_config: () => '{}',
+    ticket_panels_list: () => [], ticket_panels_save: (a) => a.panel, ticket_panels_publish: vacio, ticket_panels_retire: vacio, ticket_panels_delete: vacio,
+    location_routes_list: () => [], location_routes_save: (a) => a.route, location_routes_template: vacio, location_routes_proposal: vacio,
+    location_routes_resolve: vacio, location_routes_publish: vacio, location_routes_retire: vacio, location_routes_delete: vacio,
+    custom_commands_list: () => [], custom_commands_save: (a) => a.command, custom_commands_check: vacio, custom_commands_delete: vacio,
+    custom_commands_config: () => '{}', custom_commands_set_enabled: vacio,
     'plugin:updater|check': vacio,
     'plugin:event|listen': (a) => { escuchas.push(a); return escuchas.length; }, 'plugin:event|unlisten': vacio,
   };

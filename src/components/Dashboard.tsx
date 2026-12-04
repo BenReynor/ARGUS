@@ -7,6 +7,7 @@ import { latestSnapshot, readAuditSummary, recentOperations } from '../panel';
 import type { SyncProgress } from '../api/tauri';
 import { Avatar, Badge, Button, Card, Cargando, EstadoVacio, ErrorPanel } from './ui';
 import { CabeceraVista } from './EstadoVista';
+import { PermisosBot } from './PermisosBot';
 import { t } from '../i18n';
 import './Dashboard.css';
 
@@ -16,36 +17,6 @@ interface Actividad {
 }
 
 const MAX_ACTIVIDAD = 8;
-
-/** Nombre visible de cada permiso (la clave es el nombre que devuelve el backend). */
-const nombrePermiso = (permiso: string): string => {
-  switch (permiso) {
-    case 'Ver canales': return t('View channels');
-    case 'Enviar mensajes': return t('Send messages');
-    case 'Leer el historial de mensajes': return t('Read message history');
-    case 'Gestionar canales': return t('Manage channels');
-    case 'Gestionar roles': return t('Manage roles');
-    case 'Moderar miembros': return t('Moderate members');
-    case 'Expulsar miembros': return t('Kick members');
-    case 'Banear miembros': return t('Ban members');
-    default: return permiso;
-  }
-};
-
-/** Por qué importa cada permiso del bot; se muestra solo cuando falta. */
-const explicacionPermiso = (permiso: string): string => {
-  switch (permiso) {
-    case 'Ver canales': return t('Without it the bot cannot see the channels or sync the map.');
-    case 'Enviar mensajes': return t('It will not be able to send messages or replies.');
-    case 'Leer el historial de mensajes': return t('It will not be able to read earlier messages in channels.');
-    case 'Gestionar canales': return t('It will not be able to create, edit or delete channels.');
-    case 'Gestionar roles': return t('It will not be able to create, edit or assign roles.');
-    case 'Moderar miembros': return t('It will not be able to time out members.');
-    case 'Expulsar miembros': return t('It will not be able to kick members.');
-    case 'Banear miembros': return t('It will not be able to ban members.');
-    default: return t('Some actions will be disabled.');
-  }
-};
 
 const estadoOperacion = (status: string): string => {
   switch (status) {
@@ -185,14 +156,11 @@ export const Dashboard: React.FC = () => {
   }
 
   const guild = guildPanel.guild;
-  const faltan = guildPanel.permissions ? PERMISOS_REQUERIDOS.filter((p) => !guildPanel.permissions!.includes(p)) : [];
   const icono = guild?.icon ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=64` : null;
-  const enVivo = botStatus.connected;
 
   return (
     <div className="vista dash">
       <CabeceraVista titulo={t('Server dashboard')}>
-        <Badge tono={enVivo ? 'exito' : 'peligro'}>{enVivo ? t('● Gateway live') : t('○ Gateway disconnected')}</Badge>
         <Button variante="secundario" cargando={resyncing} onClick={handleResync}>
           {resyncing ? t('Resyncing…') : t('Resync')}
         </Button>
@@ -233,28 +201,13 @@ export const Dashboard: React.FC = () => {
         {guildPanel.permissions === null ? (
           <Cargando lineas={3} />
         ) : (
-          <ul className="dash__permisos">
-            {PERMISOS_REQUERIDOS.map((permiso) => {
-              const tiene = guildPanel.permissions!.includes(permiso);
-              return (
-                <li key={permiso} className="dash__permiso">
-                  <Badge tono={tiene ? 'exito' : 'aviso'}>{tiene ? '✓' : '✗'}</Badge>
-                  <span>{nombrePermiso(permiso)}</span>
-                  {!tiene && <span className="dash__permiso-nota">{explicacionPermiso(permiso)}</span>}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {faltan.length > 0 && (
-          <p className="dash__permiso-nota">{t('{count} permissions missing: grant them to the bot role in Discord to enable those actions.', { count: faltan.length })}</p>
+          <PermisosBot requeridos={PERMISOS_REQUERIDOS} concedidos={guildPanel.permissions} />
         )}
       </Card>
 
-      <Card titulo={t('Bot and Gateway')}>
+      <Card titulo={t('Bot')}>
         <div className="dash__fila">
           <Badge tono={botStatus.running ? 'exito' : 'neutro'}>{botStatus.running ? t('Bot on') : t('Bot off')}</Badge>
-          <Badge tono={enVivo ? 'exito' : 'peligro'}>{enVivo ? t('● Gateway live') : t('○ Gateway disconnected')}</Badge>
           {!botStatus.running && <Button variante="secundario" cargando={encendiendo} onClick={encender}>{t('Turn on')}</Button>}
           <Button variante="secundario" onClick={() => setActiveTab('settings')}>{t('Go to Settings')}</Button>
         </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { TriangleAlert } from 'lucide-react';
+import { Info, TriangleAlert } from 'lucide-react';
 import { useStore, useActiveGuildId, useShowNotification } from '../store/useStore';
 import { listarAgentesIa, getGuildSettings, saveGuildSettings, listChannels, listMembers, listRoles, listarMemoriaChat, borrarMemoriaChat, borrarTodaMemoriaChat, olvidarConversacionChat } from '../api/tauri';
 import type { NotaMemoria } from '../api/tauri';
@@ -29,6 +29,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
   const [guardando, setGuardando] = useState(false);
   const [contador, setContador] = useState(0);
   const [sucio, setSucio] = useState(false);
+  const [recarga, setRecarga] = useState(0);
 
   useEffect(() => {
     if (!guildId) return;
@@ -54,7 +55,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
       }
     })();
     return () => { vigente = false; };
-  }, [guildId, botId]);
+  }, [guildId, botId, recarga]);
 
   useEffect(() => {
     if (!guildId) return;
@@ -72,7 +73,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
   if (!guildId) {
     return <EstadoVacio titulo={t('No server selected')} descripcion={t('Pick a server in the left column to set up its Discord replies.')} />;
   }
-  if (error) return <ErrorPanel mensaje={error} />;
+  if (error) return <ErrorPanel titulo={t('Could not load the Discord reply settings')} mensaje={error} onReintentar={() => setRecarga((n) => n + 1)} />;
   if (!ajustes || !agentes) return <Cargando lineas={4} />;
   if (agentes.length === 0) {
     return <EstadoVacio titulo={t('No AI agent installed')} descripcion={t('The assistant needs the claude, codex or opencode command line. Install one of them, sign in with it, and press Check again.')} />;
@@ -124,8 +125,8 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
       <section className="asistente__panel" style={{ flex: '0 0 auto' }} aria-label={t('Discord replies')}>
         <header className="asistente__cabecera"><h3>{t('Discord replies')}</h3></header>
 
-        <div className="asistente__aviso" role="note">
-          <TriangleAlert size={16} />
+        <div className="asistente__aviso asistente__aviso--info" role="note">
+          <Info size={16} />
           <span>
             {t('The bot only replies while ARGUS is open.')} {t('Conversations are sent to the model provider of the chosen agent.')}
           </span>
@@ -301,7 +302,7 @@ export const RespuestasDiscord: React.FC<{ onAbrirPersonalidad?: () => void }> =
         <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
           <legend>{t('Orders from Discord')}</legend>
           {ajustes.chat_ordenes && <AvisoPermisosBot />}
-          <div className="asistente__aviso" role="note">
+          <div className="asistente__aviso asistente__aviso--advertencia" role="note">
             <TriangleAlert size={16} />
             <span>{t('Orders really change your server and are recorded in Logs.')}</span>
           </div>
