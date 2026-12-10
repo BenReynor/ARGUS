@@ -6,6 +6,16 @@ edition = "2021"
 # Hay dos binarios (la app y argus-mcp): `tauri build` necesita saber cuál es la app.
 default-run = "argus"
 
+# Compilación de desarrollo: solo números de línea en nuestro código (los
+# backtraces siguen señalando la línea) y sin información de depuración en las
+# dependencias. Con la completa, target/debug pasó de 130 GB y llenó el disco
+# durante un run de Dédalo.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 strip = true
 lto = true
