@@ -13,7 +13,12 @@ import { instalarMock } from '../scripts/e2e-mock.mjs';
 /** Chromium instalado por Playwright (misma búsqueda que scripts/e2e-capturas.mjs). */
 function buscarChromium(): string {
   if (process.env.E2E_CHROMIUM) return process.env.E2E_CHROMIUM;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH || join(homedir(), '.cache', 'ms-playwright');
+  const base = process.env.PLAYWRIGHT_BROWSERS_PATH
+    || (process.platform === 'win32'
+      ? join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'ms-playwright')
+      : process.platform === 'darwin'
+        ? join(homedir(), 'Library', 'Caches', 'ms-playwright')
+        : join(homedir(), '.cache', 'ms-playwright'));
   const candidatos: string[] = [];
   if (existsSync(base)) {
     for (const d of readdirSync(base)) {

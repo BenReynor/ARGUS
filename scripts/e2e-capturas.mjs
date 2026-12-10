@@ -21,10 +21,15 @@ const SLUGS = ['dashboard', 'channels', 'members', 'roles', 'backups', 'permissi
 const CON_PESTANAS = ['members', 'ai-assistant', 'settings'];
 const SIN_SERVIDOR = ['No server selected', 'Select a bot and server', 'Ningún servidor seleccionado', 'Selecciona un bot y un servidor'];
 
-/** Localiza el Chromium ya instalado por Playwright en ~/.cache/ms-playwright. */
+/** Localiza el Chromium ya instalado por Playwright (en la carpeta de cada sistema). */
 function buscarChromium() {
   if (process.env.E2E_CHROMIUM) return process.env.E2E_CHROMIUM;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH || join(homedir(), '.cache', 'ms-playwright');
+  const base = process.env.PLAYWRIGHT_BROWSERS_PATH
+    || (process.platform === 'win32'
+      ? join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'ms-playwright')
+      : process.platform === 'darwin'
+        ? join(homedir(), 'Library', 'Caches', 'ms-playwright')
+        : join(homedir(), '.cache', 'ms-playwright'));
   if (!existsSync(base)) throw new Error(`No existe ${base}: instala Chromium con Playwright.`);
   const candidatos = [];
   for (const d of readdirSync(base)) {
