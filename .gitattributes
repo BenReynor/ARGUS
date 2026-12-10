@@ -1,0 +1,3 @@
+# La skill se incrusta con include_str! y se lee por su frontmatter '---':
+# en Windows, la copia con CRLF lo rompía.
+skills/**/*.md text eol=lf

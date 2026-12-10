@@ -810,7 +810,8 @@ mod tests {
             std::fs::read_to_string(log).unwrap(),
             "login status\n--version\n"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        // Limpieza sin exigir éxito: en Windows SQLite retiene el archivo un momento tras close().
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[tokio::test]
@@ -894,7 +895,8 @@ mod tests {
         .await;
         assert_eq!(checks[1].status, crate::operaciones::UNVERIFIED);
         assert_eq!(checks[2].status, crate::operaciones::UNVERIFIED);
-        std::fs::remove_dir_all(dir).unwrap();
+        // Limpieza sin exigir éxito: en Windows SQLite retiene el archivo un momento tras close().
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[cfg(unix)]
@@ -970,7 +972,8 @@ exec sleep 10
         .await;
         assert_eq!(checks[1].status, crate::operaciones::CORRECT);
         assert!(checks[2].explanation.contains("timed out"));
-        std::fs::remove_dir_all(dir).unwrap();
+        // Limpieza sin exigir éxito: en Windows SQLite retiene el archivo un momento tras close().
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[tokio::test]

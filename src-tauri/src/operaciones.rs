@@ -362,7 +362,8 @@ mod tests {
             .unwrap()
             .contains("secret"));
         pool.close().await;
-        std::fs::remove_dir_all(dir).unwrap();
+        // Limpieza sin exigir éxito: en Windows SQLite retiene el archivo un momento tras close().
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[tokio::test]
@@ -399,7 +400,8 @@ mod tests {
         assert_eq!(registro[0].status, "correct");
         assert_eq!(registro[0].steps[0].status, "correct");
         pool.close().await;
-        std::fs::remove_dir_all(dir).unwrap();
+        // Limpieza sin exigir éxito: en Windows SQLite retiene el archivo un momento tras close().
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[tokio::test]
@@ -449,6 +451,7 @@ mod tests {
             "interrupted"
         );
         pool.close().await;
-        std::fs::remove_dir_all(dir).unwrap();
+        // Limpieza sin exigir éxito: en Windows SQLite retiene el archivo un momento tras close().
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
