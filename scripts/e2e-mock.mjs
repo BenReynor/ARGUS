@@ -178,7 +178,7 @@ export function backendSimulado(idioma) {
     // Copias de configuración y snapshots.
     export_configuration: vacio, import_configuration: vacio,
     preview_configuration: () => ({ id: 'cfg-1', created_at: iso(1), conversations: false, counts: { bots: 1, guilds: 2 }, bots: ['Demo Bot'] }),
-    apply_snapshot_restore: () => resumenAplicado(3), stop_snapshot_restore: vacio,
+    apply_snapshot_restore: () => resumenAplicado(3), stop_snapshot_restore: vacio, mcp_restore_get: () => false, mcp_restore_set: vacio,
     // Plantillas, auditoría y servicio (invoke directos desde componentes).
     crear_plantilla_desde_plan: () => plantilla, crear_plantilla_desde_snapshot: () => plantilla, proponer_plantilla: vacio,
     preview_template_file: () => ({ name: plantilla.name, name_exists: false, roles: 3, categories: 2, channels: 5 }), import_template_file: () => plantilla,

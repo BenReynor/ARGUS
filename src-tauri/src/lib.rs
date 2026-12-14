@@ -271,6 +271,8 @@ fn ejecutar(sin_ventana: bool) {
             mass_kick::app_mass_kick,
             snapshots::restore::apply_snapshot_restore,
             snapshots::restore::stop_snapshot_restore,
+            snapshots::restore::mcp_restore_get,
+            snapshots::restore::mcp_restore_set,
             backup::export_configuration,
             backup::preview_configuration,
             backup::import_configuration,

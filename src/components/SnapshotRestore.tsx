@@ -17,6 +17,7 @@ export const SnapshotRestore: React.FC<{botId: string; guildId: string; snapshot
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<AvanceAccion | null>(null);
   const [states, setStates] = useState<Record<number, AvanceAccion['estado']>>({});
+  const [messages, setMessages] = useState<Record<number, string>>({});
   const [summary, setSummary] = useState<ResumenPropuesta | null>(null);
   const mounted = useRef(true);
   const lock = useRef(false);
@@ -27,7 +28,7 @@ export const SnapshotRestore: React.FC<{botId: string; guildId: string; snapshot
   }, []);
   const generate = async () => {
     if (lock.current) return;
-    lock.current = true; setBusy(true); setError(''); setPreview(null); setProgress(null); setStates({}); setSummary(null); setConfirmation(''); setAcknowledged(false);
+    lock.current = true; setBusy(true); setError(''); setPreview(null); setProgress(null); setStates({}); setMessages({}); setSummary(null); setConfirmation(''); setAcknowledged(false);
     try {
       const result = await serverSnapshots(botId, guildId, {op: 'restore', id: snapshot.id, undo, delete_extra: extra});
       if (mounted.current) setPreview(result.restore ?? null);
@@ -43,13 +44,13 @@ export const SnapshotRestore: React.FC<{botId: string; guildId: string; snapshot
       unlisten = await listen<{id: string; progress: AvanceAccion}>('snapshot-restore-progress', event => {
         if (mounted.current && event.payload.id === preview.id) {
           const advance = event.payload.progress;
-          setProgress(advance); setStates(old => ({...old, [advance.indice]: advance.estado}));
+          setProgress(advance); setStates(old => ({...old, [advance.indice]: advance.estado})); setMessages(old => ({...old, [advance.indice]: advance.mensaje}));
         }
       });
       if (!mounted.current) return;
       const result = await applySnapshotRestore(preview.id, confirmation);
       if (mounted.current) {
-        setSummary(result); setStates(Object.fromEntries(result.resultados.map(r => [r.indice, r.estado])));
+        setSummary(result); setStates(Object.fromEntries(result.resultados.map(r => [r.indice, r.estado]))); setMessages(Object.fromEntries(result.resultados.map(r => [r.indice, r.mensaje])));
       }
     } catch (e) { if (mounted.current) setError(String(e)); }
     finally { unlisten?.(); active.current = null; lock.current = false; if (mounted.current) { setApplying(false); setStopping(false); } }
@@ -74,15 +75,16 @@ export const SnapshotRestore: React.FC<{botId: string; guildId: string; snapshot
       <p>{t('Estimated duration: {seconds} seconds ({count} actions). Discord rate limits may increase this.', {seconds: preview.estimated_seconds, count: preview.steps.length})}</p>
       <h4>{t('Cannot be restored')}</h4>
       <ul>{preview.unavailable.map(w => <li key={w}>{w}</li>)}</ul>
-      <ol>{preview.steps.map((s, i) => <li key={i}><details><summary>{kinds[s.kind]} · {s.description} · {states[i] === 'ok' ? t('Completed') : states[i] === 'error' ? t('Failed') : t('Pending')}</summary><pre>{JSON.stringify(s.data, null, 2)}</pre></details></li>)}</ol>
+      <ol>{preview.steps.map((s, i) => <li key={i}><details><summary>{kinds[s.kind]} · {s.description} · {states[i] === 'ok' ? t('Completed') : states[i] === 'error' ? t('Failed') : states[i] === 'omitida' ? t('Skipped') : t('Pending')}{messages[i] && states[i] !== 'ok' ? ` · ${messages[i]}` : ''}</summary><pre>{JSON.stringify(s.data, null, 2)}</pre></details></li>)}</ol>
       {preview.delete_extra && <div role="alert">
         <p>{t('Extra channels and roles will be permanently deleted. Messages in deleted channels cannot be recovered.')}</p>
         <Input etiqueta={t('Type the server name: {name}', {name: preview.guild_name})} value={confirmation} disabled={applying} onChange={e => setConfirmation(e.target.value)} />
         <label><input type="checkbox" checked={acknowledged} disabled={applying} onChange={e => setAcknowledged(e.target.checked)} /> {t('I understand that these deletions cannot be undone.')}</label>
       </div>}
       {progress && <div role="status"><progress max={progress.total} value={progress.indice + 1} /> {progress.indice + 1}/{progress.total} · {progress.descripcion}{progress.mensaje && <p role="alert">{progress.mensaje}</p>}</div>}
-      {summary && <p role="status">{t('Done: {done} · Failed: {failed} · Remaining: {remaining}', {done: summary.hechas, failed: summary.fallidas, remaining: summary.canceladas})}</p>}
-      {applying ? <Button variante="peligro" disabled={stopping} onClick={() => void stop()}>{stopping ? t('Stopping after the current action…') : t('Stop')}</Button> : <Button disabled={busy || complete || preview.steps.length === 0 || (preview.delete_extra && (confirmation !== preview.guild_name || !acknowledged))} onClick={() => void apply()}>{summary ? t('Continue restore') : t('Apply')}</Button>}
+      {summary && <p role="status">{t('Done: {done} · Failed: {failed} · Skipped: {skipped} · Remaining: {remaining}', {done: summary.hechas, failed: summary.fallidas, skipped: summary.omitidas, remaining: summary.canceladas})}</p>}
+      {summary && summary.canceladas === 0 && summary.hechas < preview.steps.length && <p>{t('The restore went through every step. Fix what failed (for example, move the bot role up) and press Retry to try only those steps again.')}</p>}
+      {applying ? <Button variante="peligro" disabled={stopping} onClick={() => void stop()}>{stopping ? t('Stopping after the current action…') : t('Stop')}</Button> : <Button disabled={busy || complete || preview.steps.length === 0 || (preview.delete_extra && (confirmation !== preview.guild_name || !acknowledged))} onClick={() => void apply()}>{summary ? (summary.canceladas === 0 ? t('Retry failed steps') : t('Continue restore')) : t('Apply')}</Button>}
     </section>}
     {error && <p role="alert">{error}</p>}
     <Button variante="secundario" disabled={disabled} onClick={onClose}>{t('Close')}</Button>

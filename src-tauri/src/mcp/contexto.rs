@@ -269,6 +269,29 @@ impl ArgusMcp {
         Ok(value.to_string())
     }
 
+    /// Llamada directa del MCP: solo con el ajuste activado para este bot y servidor.
+    pub(super) async fn aplicar_restauracion_mcp(
+        &self,
+        p: &ApplyRestoreParams,
+    ) -> Result<String, String> {
+        self.preparar().await?;
+        let bot = self.state.get_active_bot().ok_or(SIN_BOT)?;
+        let guild = self.state.get_active_guild().ok_or("No server selected")?;
+        if !crate::snapshots::restore::mcp_restore_enabled(&self.pool, &bot.id, &guild).await {
+            return Err("Restore requires confirmation in ARGUS. To let the MCP apply restores, the user can enable «Allow the MCP to apply restores» in Backups for this bot and server".to_string());
+        }
+        let summary = match self
+            .aplicar_restauracion_con(p, &AtomicBool::new(false))
+            .await
+        {
+            Ok(summary) => summary,
+            // Un resumen con pasos fallidos también es un resultado: se devuelve tal cual.
+            Err(e) if e.starts_with('{') => return Ok(e),
+            Err(e) => return Err(e),
+        };
+        serde_json::to_string(&summary).map_err(|e| e.to_string())
+    }
+
     pub(super) async fn aplicar_restauracion_con(
         &self,
         p: &ApplyRestoreParams,

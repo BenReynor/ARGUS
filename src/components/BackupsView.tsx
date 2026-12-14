@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { listen } from '@tauri-apps/api/event';
-import { serverSnapshots, type ServerSnapshotItem, type ServerSnapshotListing, type ServerSnapshotRequest } from '../api/tauri';
+import { mcpRestoreGet, mcpRestoreSet, serverSnapshots, type ServerSnapshotItem, type ServerSnapshotListing, type ServerSnapshotRequest } from '../api/tauri';
 import { useActiveGuildId, useConfig } from '../store/useStore';
 import { Button, Card, Cargando, Dialogo, ErrorPanel, EstadoVacio, Input, Select } from './ui';
 import { t } from '../i18n';
@@ -34,6 +34,7 @@ const ServerBackups: React.FC<{ botId: string; guildId: string }> = ({ botId, gu
   const [name, setName] = useState('');
   const [deleting, setDeleting] = useState<ServerSnapshotItem | null>(null);
   const [comoPlantilla, setComoPlantilla] = useState<ServerSnapshotItem | null>(null);
+  const [mcpRestore, setMcpRestore] = useState<boolean | null>(null);
   const mounted = useRef(true);
   const lock = useRef(false);
   const filters = [{ name: 'ARGUS', extensions: ['argussnapshot'] }];
@@ -46,6 +47,7 @@ const ServerBackups: React.FC<{ botId: string; guildId: string }> = ({ botId, gu
       }).catch(e => { if (mounted.current) setError(String(e)); });
     };
     refresh();
+    mcpRestoreGet(botId, guildId).then(v => { if (mounted.current) setMcpRestore(v); }).catch(() => { if (mounted.current) setMcpRestore(false); });
     const subscription = listen<{ bot_id: string; guild_id: string }>('snapshots-updated', event => {
       if (event.payload.bot_id === botId && event.payload.guild_id === guildId) refresh();
     });
@@ -90,6 +92,7 @@ const ServerBackups: React.FC<{ botId: string; guildId: string }> = ({ botId, gu
         <Input type="number" min={1} max={365} etiqueta={t('Automatic snapshots to keep')} value={keep} disabled={busy || !data} onChange={e => setKeep(Number(e.target.value))} />
         <Button variante="secundario" disabled={busy || !data || !Number.isInteger(keep) || keep < 1 || keep > 365} onClick={() => run(async () => ({ op: 'schedule', enabled: data?.schedule.enabled ?? false, keep_last: keep, interval_hours: intervalHours }))}>{t('Save schedule')}</Button>
       </div>
+      <label className="ajustes__interruptor"><input type="checkbox" checked={mcpRestore ?? false} disabled={mcpRestore === null} onChange={e => { const enabled = e.target.checked; mcpRestoreSet(botId, guildId, enabled).then(() => { if (mounted.current) setMcpRestore(enabled); }).catch(err => { if (mounted.current) setError(String(err)); }); }} /><span>{t('Allow the MCP to apply restores')}<small>{t('An AI connected through the MCP can restore this server from a snapshot without asking you in ARGUS. Deleting extra channels and roles still needs the exact server name.')}</small></span></label>
       {data?.schedule.last_error && <p role="alert">{t('Last automatic snapshot failed: {error}', { error: data.schedule.last_error })}</p>}
     </Card>
     {busy && <p role="status">{t('Processing snapshot…')}</p>}

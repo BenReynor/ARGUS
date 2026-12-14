@@ -245,7 +245,7 @@ Saved templates never contain tokens or the IDs of the source server.
 | `crear_snapshot` | — | Captures a local snapshot using only Discord reads. |
 | `comparar_snapshot` | `snapshot_id` | Compares a snapshot with the current server. |
 | `info_restauracion` | `snapshot_id?`, `undo?`, `delete_extra?` | Without ID lists snapshots; with ID generates a restore proposal (steps, conflicts, unrecoverable items, duration) without applying it. |
-| `aplicar_restauracion` | `id`, `confirmation?` | **Write, approval only.** A direct call is rejected; only the executor of an approved proposal restores. |
+| `aplicar_restauracion` | `id`, `confirmation?` | **Write.** By default a direct call is rejected and only the executor of an approved proposal restores. With «Allow the MCP to apply restores» on (Backups, per bot and server, off by default) a direct call applies the proposal; deleting extras still needs the server name. |
 
 ### Connector tools
 
@@ -288,7 +288,11 @@ skill names is registered, and another that every registered tool is documented 
 La IA debe explicar los conflictos y pedir aprobación. La propuesta se conserva
 localmente para que ARGUS ejecute exactamente lo revisado después de pulsar Apply.
 Una llamada MCP directa a `aplicar_restauracion` se rechaza: solo el ejecutor de
-propuestas aprobadas puede restaurar.
+propuestas aprobadas puede restaurar. La excepción es el ajuste «Permitir que el
+MCP aplique restauraciones» (Copias de seguridad, por bot y servidor, desactivado
+por defecto y que ninguna herramienta MCP puede cambiar): con él, la llamada
+directa aplica la propuesta generada por `info_restauracion`. Si borra sobrantes,
+`confirmation` sigue teniendo que ser el nombre exacto del servidor.
 
 En Discord, un autor autorizado puede pedir «restaura el último snapshot» o
 «restore the latest snapshot», además de `restore <snapshot-id> [undo]`.

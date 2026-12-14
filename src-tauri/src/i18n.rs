@@ -180,6 +180,7 @@ const CATALOGO_ES: &[(&str, &str)] = &[
     ("Permission role unavailable: {name}", "Rol de permisos no disponible: {name}"),
     ("Restore dependency is unavailable", "Una dependencia de la restauración no está disponible"),
     ("Restore requires confirmation in ARGUS", "La restauración requiere confirmación en ARGUS"),
+    ("Restore requires confirmation in ARGUS. To let the MCP apply restores, the user can enable «Allow the MCP to apply restores» in Backups for this bot and server", "La restauración requiere confirmación en ARGUS. Para que el MCP pueda aplicar restauraciones, el usuario puede activar «Permitir que el MCP aplique restauraciones» en Copias de seguridad para este bot y servidor"),
     ("Saving a template requires approval in ARGUS", "Guardar una plantilla requiere aprobación en ARGUS"),
     ("Restore proposal is unavailable", "La propuesta de restauración no está disponible"),
     ("Type the server name to confirm deletion of extra items", "Escribe el nombre del servidor para confirmar el borrado de los elementos sobrantes"),

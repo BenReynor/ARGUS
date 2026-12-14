@@ -1,7 +1,7 @@
 use super::*;
 
 pub(super) const PERMISO_GESTIONAR_ROLES: &str = "Gestionar roles";
-pub(super) const ERROR_JERARQUIA: &str =
+pub(crate) const ERROR_JERARQUIA: &str =
     "That role is above the bot's role: move it up in Server settings → Roles";
 
 /// Orden de un rol en la jerarquía, como lo calcula Discord: gana la posición

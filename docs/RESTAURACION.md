@@ -31,9 +31,12 @@ roles perdidos del snapshot compiten por una coincidencia, también se señala
 conflicto en vez de asignarla arbitrariamente.
 Los canales borrados cuyo nombre ya existe se indican como conflicto.
 
-**Stop** deja terminar la petición en curso. **Continue restore** continúa sin
-repetir acciones correctas; ante un error se detiene antes de intentar acciones
-dependientes y permite volver a intentar la acción fallida. El progreso y los
+**Stop** deja terminar la petición en curso. Un paso que falla no detiene la
+restauración: se anota y se sigue con el resto. Los pasos que el bot no puede
+hacer (un rol por encima del suyo, o que dependen de algo que no se pudo crear)
+quedan **omitidos** con el motivo; al ordenar roles solo se mueven los que están
+por debajo del bot. **Retry failed steps** (o **Continue restore** tras Stop)
+repite solo los pasos que no quedaron hechos, sin repetir los correctos. El progreso y los
 IDs creados se conservan durante la sesión de ARGUS, aunque se generen más de
 32 propuestas. Generar propuestas nuevas no elimina las anteriores ni su
 progreso. Después de cerrar ARGUS se necesita generar otra propuesta.

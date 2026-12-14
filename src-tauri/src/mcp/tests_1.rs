@@ -132,8 +132,25 @@ async fn snapshot_tool_proposes_conflicts_and_direct_apply_cannot_execute() {
             confirmation: "yes".into(),
         }))
         .await
-        .is_err());
+        .unwrap_err()
+        .contains("Allow the MCP to apply restores"));
     assert_no_discord_writes(&server).await;
+    // Con el ajuste activado para este bot y servidor, la llamada directa aplica.
+    crate::db::set_setting(
+        &mcp.pool,
+        &crate::snapshots::restore::mcp_restore_key("123456789", "555"),
+        "true",
+    )
+    .await
+    .unwrap();
+    let applied = v(mcp
+        .aplicar_restauracion(Parameters(ApplyRestoreParams {
+            id: preview["id"].as_str().unwrap().into(),
+            confirmation: String::new(),
+        }))
+        .await
+        .unwrap());
+    assert!(applied["total"].is_number(), "{applied}");
     // Simula el límite de procesos: importar la propuesta persistida sin reconstruirla.
     crate::snapshots::restore::forget_for_test(preview["id"].as_str().unwrap());
     crate::snapshots::restore::load_reviewed(

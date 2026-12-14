@@ -255,6 +255,8 @@ export interface RestorePreview {
   steps: { kind: string; target: string; data: unknown; description: string }[];
   unavailable: string[];
 }
+export const mcpRestoreGet = (botId: string, guildId: string) => invoke<boolean>('mcp_restore_get', { botId, guildId });
+export const mcpRestoreSet = (botId: string, guildId: string, enabled: boolean) => invoke<void>('mcp_restore_set', { botId, guildId, enabled });
 export const applySnapshotRestore = (id: string, confirmation: string) => invoke<ResumenPropuesta>('apply_snapshot_restore', { id, confirmation });
 export const stopSnapshotRestore = (id: string) => invoke<void>('stop_snapshot_restore', { id });
 export interface ServerSnapshotListing {

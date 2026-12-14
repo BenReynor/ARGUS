@@ -639,9 +639,10 @@ async fn failed_action_can_be_retried_without_repeating_successful_creations() {
         .await;
     let state = state();
     let failed = apply(&state, &p.id, "", Some(&base), |_| {}).await.unwrap();
-    assert_eq!(failed.fallidas, 1);
+    assert!(failed.fallidas >= 1);
     assert!(failed.hechas > 0);
-    assert!(failed.canceladas > 0);
+    // Un paso que falla ya no detiene los demás: se recorre la propuesta entera.
+    assert_eq!(failed.canceladas, 0);
     let role_count = fake.0.lock().unwrap().roles.len();
     let writes_before_previews = fake.0.lock().unwrap().writes;
     generate_more_than_32_proposals(&pool, &snapshot, &base).await;
@@ -726,11 +727,80 @@ async fn missing_permission_and_different_scope_never_write() {
     fake.0.lock().unwrap().roles[1]["permissions"] = json!("0");
     let failed = apply(&state, &p.id, "", Some(&base), |_| {}).await.unwrap();
     assert_eq!(failed.hechas, 0);
-    assert_eq!(failed.fallidas, 1);
+    assert_eq!(failed.fallidas + failed.omitidas, p.steps.len());
     assert!(failed.resultados[0]
         .mensaje
         .contains("missing the permission"));
     assert_eq!(fake.0.lock().unwrap().writes, 0);
+}
+
+#[tokio::test]
+async fn role_above_the_bot_is_skipped_and_the_rest_of_the_restore_continues() {
+    let (_, server, fake, pool, snapshot) = setup().await;
+    {
+        let mut f = fake.0.lock().unwrap();
+        let mut above =
+            json!({"id":"702","name":"Role above the bot","permissions":"0","position":200});
+        role_defaults(&mut above);
+        f.roles.push(above);
+        // Va después del saltado: demuestra que la restauración sigue tras él.
+        let mut below =
+            json!({"id":"703","name":"Extra role below","permissions":"0","position":3});
+        role_defaults(&mut below);
+        f.roles.push(below);
+        f.channels
+            .push(json!({"id":"902","name":"Extra channel","type":0}));
+    }
+    let base = server.address().to_string();
+    let p = preview(
+        &pool,
+        "42",
+        "555",
+        &snapshot,
+        "fake-token",
+        Some(&base),
+        false,
+        true,
+    )
+    .await
+    .unwrap();
+    let skipped = p
+        .steps
+        .iter()
+        .position(|s| s.kind == "role_delete" && s.target == "702")
+        .unwrap();
+    let later = p
+        .steps
+        .iter()
+        .position(|s| s.kind == "role_delete" && s.target == "703")
+        .unwrap();
+    assert!(
+        later > skipped,
+        "the deletable role must come after the skipped one"
+    );
+    let state = state();
+    let done = apply(&state, &p.id, &p.guild_name, Some(&base), |_| {})
+        .await
+        .unwrap();
+    assert_eq!(done.resultados[skipped].estado, EstadoAccion::Omitida);
+    assert!(done.resultados[skipped].mensaje.contains("above the bot"));
+    assert_eq!(done.omitidas, 1, "{:?}", done.resultados);
+    assert_eq!(done.fallidas, 0, "{:?}", done.resultados);
+    assert_eq!(done.canceladas, 0);
+    assert_eq!(done.hechas, p.steps.len() - 1);
+    {
+        let f = fake.0.lock().unwrap();
+        assert!(f.roles.iter().any(|r| id(r) == "702"));
+        assert!(!f.roles.iter().any(|r| id(r) == "703"));
+        assert!(!f.channels.iter().any(|c| id(c) == "902"));
+    }
+    // Reintentar solo repite el paso saltado, sin volver a escribir los hechos.
+    let writes = fake.0.lock().unwrap().writes;
+    let again = apply(&state, &p.id, &p.guild_name, Some(&base), |_| {})
+        .await
+        .unwrap();
+    assert_eq!(again.omitidas, 1);
+    assert_eq!(writes, fake.0.lock().unwrap().writes);
 }
 
 #[tokio::test]

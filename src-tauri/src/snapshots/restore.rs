@@ -1,6 +1,7 @@
 //! Restauración explícita. La propuesta aprobada vive en memoria: Apply recibe
 //! solo su identificador, nunca rutas REST ni argumentos editables desde la UI.
 use super::*;
+use crate::commands::ERROR_JERARQUIA;
 use crate::propuesta::{AvanceAccion, EstadoAccion, ResultadoAccion, ResumenPropuesta};
 use std::collections::{HashMap, HashSet};
 use std::sync::{
@@ -785,6 +786,59 @@ async fn perform(
     Ok(())
 }
 
+/// Ajuste «Permitir que el MCP aplique restauraciones», por bot y servidor.
+/// Desactivado por defecto; solo lo cambia la app (ninguna herramienta MCP).
+/// Con él, `aplicar_restauracion` aplica una propuesta generada con
+/// `info_restauracion`; si borra lo que sobra, sigue exigiendo el nombre del servidor.
+pub(crate) fn mcp_restore_key(bot_id: &str, guild_id: &str) -> String {
+    format!("mcp_restore:{bot_id}:{guild_id}")
+}
+
+pub(crate) async fn mcp_restore_enabled(pool: &SqlitePool, bot_id: &str, guild_id: &str) -> bool {
+    db::get_setting(pool, &mcp_restore_key(bot_id, guild_id))
+        .await
+        .ok()
+        .flatten()
+        .is_some_and(|v| v == "true")
+}
+
+#[tauri::command]
+pub async fn mcp_restore_get(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    bot_id: String,
+    guild_id: String,
+) -> std::result::Result<bool, String> {
+    let r = async {
+        let pool = db::get_pool(&app).await.map_err(|e| e.to_string())?;
+        Ok(mcp_restore_enabled(&pool, &bot_id, &guild_id).await)
+    }
+    .await;
+    i18n::localizar_error(&state, r)
+}
+
+#[tauri::command]
+pub async fn mcp_restore_set(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    bot_id: String,
+    guild_id: String,
+    enabled: bool,
+) -> std::result::Result<(), String> {
+    let r = async {
+        let pool = db::get_pool(&app).await.map_err(|e| e.to_string())?;
+        db::set_setting(
+            &pool,
+            &mcp_restore_key(&bot_id, &guild_id),
+            if enabled { "true" } else { "false" },
+        )
+        .await
+        .map_err(|e| e.to_string())
+    }
+    .await;
+    i18n::localizar_error(&state, r)
+}
+
 #[tauri::command]
 pub fn stop_snapshot_restore(id: String) {
     if let Some(job) = jobs().lock().unwrap().get(&id) {
@@ -908,11 +962,17 @@ pub(crate) async fn apply_cancelable(
         bail!("Type the server name to confirm deletion of extra items");
     }
     stop.store(false, Ordering::SeqCst);
-    if results.last().is_some_and(|r| r.estado != EstadoAccion::Ok) {
-        results.pop();
-    }
     let token = crate::commands::token_del_bot_activo(state).map_err(anyhow::Error::msg)?;
-    for (index, s) in preview.steps.iter().enumerate().skip(results.len()) {
+    // Un paso que falla o que el bot no puede hacer (rol por encima del suyo, una
+    // dependencia que no se creó) no detiene la restauración: se anota y se sigue
+    // con el resto. «Continuar» vuelve a intentar solo los pasos que no quedaron hechos.
+    for (index, s) in preview.steps.iter().enumerate() {
+        if results
+            .get(index)
+            .is_some_and(|r| r.estado == EstadoAccion::Ok)
+        {
+            continue;
+        }
         if stop.load(Ordering::SeqCst) || external_stop.load(Ordering::SeqCst) {
             break;
         }
@@ -967,31 +1027,53 @@ pub(crate) async fn apply_cancelable(
                 }
             }
             if s.kind == "role_order" {
+                // Ordena solo los roles que el bot puede mover; los que están por
+                // encima del suyo se quedan donde están.
                 let resolved = resolve(&s.data, &roles, &channels)?;
+                let mut movable = Vec::new();
                 for p in resolved
                     .as_array()
                     .context("Restore dependency is unavailable")?
                 {
-                    crate::commands::exigir_jerarquia(
+                    if crate::commands::exigir_jerarquia(
                         state,
                         &guild,
                         &[(p["id"].as_str().unwrap_or_default(), p["position"].as_u64())],
                         base,
                     )
                     .await
-                    .map_err(anyhow::Error::msg)?;
+                    .is_ok()
+                    {
+                        movable.push(p.clone());
+                    }
                 }
+                if movable.is_empty() {
+                    bail!("{ERROR_JERARQUIA}");
+                }
+                let mut partial = s.clone();
+                partial.data = Value::Array(movable);
+                return perform(&token, base, &guild, &partial, &mut roles, &mut channels).await;
             }
             perform(&token, base, &guild, s, &mut roles, &mut channels).await
         }
         .await;
         let ok = attempt.is_ok();
+        let scope_lost = attempt
+            .as_ref()
+            .err()
+            .is_some_and(|e| format!("{e:#}") == "No server selected");
+        let skipped = attempt.as_ref().err().is_some_and(|e| {
+            let text = format!("{e:#}");
+            text.contains(ERROR_JERARQUIA) || text.contains("Restore dependency is unavailable")
+        });
         let result = ResultadoAccion {
             indice: index,
             herramienta: s.kind.clone(),
             descripcion: i18n::tr(&i18n::idioma(state), &s.description),
             estado: if ok {
                 EstadoAccion::Ok
+            } else if skipped {
+                EstadoAccion::Omitida
             } else {
                 EstadoAccion::Error
             },
@@ -1001,7 +1083,11 @@ pub(crate) async fn apply_cancelable(
                 .unwrap_or_default(),
         };
         progress(AvanceAccion::de(preview.steps.len(), &result));
-        results.push(result);
+        if index < results.len() {
+            results[index] = result;
+        } else {
+            results.push(result);
+        }
         let persisted = {
             let mut j = job.lock().unwrap();
             j.roles = roles.clone();
@@ -1019,8 +1105,8 @@ pub(crate) async fn apply_cancelable(
                 .execute(&pool)
                 .await?;
         }
-        // Detener ante error evita aplicar dependencias o borrados posteriores.
-        if !ok {
+        // Solo se detiene si cambió el bot o el servidor activo: seguir escribiría en otro.
+        if scope_lost {
             break;
         }
     }
